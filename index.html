@@ -20,6 +20,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@300;400;500;600&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
 <script type="module" src="https://unpkg.com/@splinetool/viewer@1.9.82/build/spline-viewer.js"></script>
 
+<link rel="stylesheet" href="phone.css">
 <style>
   :root {
     --bg: #080c14;
@@ -140,6 +141,8 @@
   }
   .btn:hover { border-color: var(--accent); color: var(--accent); }
   .btn-primary { background: var(--accent); color: var(--bg); border-color: transparent; }
+  .btn-hero { background: var(--ink); color: #070a10; border-color: var(--ink); cursor: pointer; }
+  .btn-hero:hover { background: transparent; color: var(--ink); border-color: var(--ink); }
   .btn-primary:hover { background: transparent; color: var(--accent); }
 
   .container {
@@ -176,7 +179,6 @@
   @keyframes drift1 { from { transform: translate(0,0) scale(1); } to { transform: translate(-8%, 6%) scale(1.1); } }
   @keyframes drift2 { from { transform: translate(0,0) scale(1); } to { transform: translate(6%, -4%) scale(1.15); } }
   @keyframes drift3 { from { transform: translate(0,0) scale(1); } to { transform: translate(4%, -8%) scale(0.9); } }
-  @keyframes filterIn { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
 
   .stripes {
     background-color: var(--bg-3);
@@ -206,7 +208,7 @@
     left: 0; top: 0;
     transform: translate(-50%, -50%);
     transition: background 200ms ease, transform 150ms ease;
-    will-change: left, top;
+    will-change: translate;
   }
   .cursor-ring {
     position: fixed; width: 36px; height: 36px;
@@ -215,56 +217,17 @@
     left: 0; top: 0;
     transform: translate(-50%, -50%);
     transition: border-color 250ms ease, width 300ms ease, height 300ms ease, opacity 250ms ease;
-    will-change: left, top;
+    will-change: translate;
   }
   .cursor-dot.hovered { background: var(--accent); transform: translate(-50%, -50%) scale(1.8); }
+  /* On paper and photos: dark ink with a light edge, so it shows on any page */
+  .cursor-dot.on-paper { width: 9px; height: 9px; background: #14100b; box-shadow: 0 0 0 1.5px rgba(255,250,240,.9); }
+  .cursor-ring.on-paper { border: 2px solid #14100b; box-shadow: 0 0 0 1.5px rgba(255,250,240,.75), inset 0 0 0 1.5px rgba(255,250,240,.75); }
+  .cursor-dot.on-paper.hovered { background: var(--accent); }
+  .cursor-ring.on-paper.hovered { border-color: var(--accent); }
   .cursor-ring.hovered { width: 54px; height: 54px; border-color: var(--accent); opacity: 1; }
 
-  .ed-card {
-    position: relative;
-    display: block;
-    text-decoration: none;
-    color: inherit;
-    cursor: pointer;
-  }
-  .ed-card .ed-thumb {
-    position: relative;
-    overflow: hidden;
-    aspect-ratio: 16/9;
-    background: var(--bg-2);
-  }
-  .ed-card .ed-thumb-inner {
-    position: absolute; inset: 0;
-    transition: transform 800ms cubic-bezier(0.2, 0.7, 0.2, 1), filter 500ms ease;
-    will-change: transform;
-  }
-  .ed-card:hover .ed-thumb-inner { transform: scale(1.04); }
-  .ed-card .ed-thumb img {
-    transition: transform 800ms cubic-bezier(0.2, 0.7, 0.2, 1);
-    will-change: transform;
-  }
-  .ed-card:hover .ed-thumb img { transform: scale(1.04); }
-  .ed-card .ed-hover {
-    position: absolute; inset: 0;
-    display: flex; align-items: flex-end; justify-content: space-between;
-    padding: 18px;
-    opacity: 0;
-    transition: opacity 350ms ease;
-    pointer-events: none;
-    z-index: 2;
-    background: linear-gradient(180deg, rgba(0,0,0,0.15) 0%, rgba(0,0,0,0.55) 60%, rgba(0,0,0,0.75) 100%);
-  }
-  .ed-card:hover .ed-hover { opacity: 1; }
 
-  .ed-meta {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    align-items: baseline;
-    gap: 24px;
-    margin-top: 18px;
-    padding-bottom: 18px;
-    border-bottom: 1px solid var(--rule-soft);
-  }
 
   .chip {
     font-family: var(--mono);
@@ -275,13 +238,187 @@
     padding: 4px 10px;
     border: 1px solid var(--rule);
     background: #080c14;
-    backdrop-filter: blur(4px);
     transition: border-color 200ms ease, background 200ms ease;
   }
   .chip:hover {
     border: 1px solid transparent;
     background: linear-gradient(#080c14, #080c14) padding-box, linear-gradient(90deg, #c0182a, #8a1040) border-box;
     white-space: nowrap;
+  }
+
+  /* The open book */
+  .reader { position: fixed; inset: 0; z-index: 500; overflow: hidden; outline: none; animation: readerIn 420ms ease both; touch-action: none; }
+  .reader.closing { opacity: 0; transition: opacity 300ms ease; pointer-events: none; }
+  @keyframes readerIn { from { opacity: 0; } }
+  .reader-back { position: absolute; inset: 0; background: rgba(4, 6, 11, 0.86); }
+  .reader.from-shelf .reader-back { background: rgba(4, 6, 11, 0.45); }
+  .tome { position: absolute; perspective: 2600px; color: #1b1610; transition: transform 900ms cubic-bezier(.45,.05,.2,1); user-select: none; -webkit-user-select: none; }
+  .tome.shut { transform: translateX(-25%); }
+  .tome.single.shut { transform: none; }
+  .tome-board { position: absolute; inset: -9px -10px; border-radius: 5px; background: linear-gradient(90deg, rgba(0,0,0,.45), rgba(0,0,0,.1) 3%, rgba(0,0,0,.1) 48%, rgba(0,0,0,.55) 50%, rgba(0,0,0,.1) 52%, rgba(0,0,0,.1) 97%, rgba(0,0,0,.45)), var(--tone); box-shadow: 0 40px 90px rgba(0,0,0,.6); }
+  .tome.shut .tome-board { left: 50%; }
+  .tome.shut .tome-left { opacity: 0; }
+  .tome.open:not(.ready) .tome-left { transition: opacity 0s 450ms; }
+  .tome.open:not(.ready) .tome-board { transition: left 0s 450ms; }
+  .tome.single .tome-board, .tome.single.shut .tome-board { left: -6px; right: -6px; background: linear-gradient(90deg, rgba(0,0,0,.5), rgba(0,0,0,.1) 5%), var(--tone); }
+  .tome-left { position: absolute; left: 0; top: 0; width: 50%; height: 100%; }
+  .tome-leaves { position: absolute; inset: 0 0 0 50%; }
+  .tome.single .tome-leaves { left: 0; }
+  .leaf { position: absolute; inset: 0; transform-origin: 0 50%; transform-style: preserve-3d; transition: transform 850ms cubic-bezier(.42,.04,.22,1), z-index 0s 340ms, visibility 0s; }
+  .leaf.over { transform: rotateY(-180deg); }
+  .tome.single .leaf.over { visibility: hidden; transition: transform 850ms cubic-bezier(.42,.04,.22,1), z-index 0s, visibility 0s 850ms; }
+  .face { position: absolute; inset: 0; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; background: #efe5cf; }
+  .face.back { transform: rotateY(180deg); }
+  .face::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 3; background: linear-gradient(90deg, rgba(40,24,8,.42), rgba(40,24,8,.13) 4%, rgba(40,24,8,0) 14%); }
+  .face.back::after, .tome-left .face::after { background: linear-gradient(270deg, rgba(40,24,8,.42), rgba(40,24,8,.13) 4%, rgba(40,24,8,0) 14%); }
+  .face::before { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 4; background: #120a04; opacity: 0; }
+  .leaf.moved .face::before { animation: shadeA 850ms ease; }
+  .leaf.moved.over .face::before { animation-name: shadeB; }
+  @keyframes shadeA { 45% { opacity: .34; } }
+  @keyframes shadeB { 45% { opacity: .34; } }
+  .tome-cover { position: absolute; left: 50%; right: -8px; top: -8px; bottom: -8px; transform-origin: 0 50%; transform-style: preserve-3d; z-index: 999; transition: transform 950ms cubic-bezier(.45,.05,.2,1), visibility 0s 950ms; pointer-events: none; }
+  .tome.single .tome-cover { left: -4px; }
+  .tome-cover img, .tome-cover span { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 0 4px 4px 0; }
+  .tome-cover span { transform: rotateY(180deg); }
+  .tome.open .tome-cover { transform: rotateY(-180deg); visibility: hidden; }
+  .tome.ready .tome-cover { display: none; }
+  .page-in { position: absolute; inset: 0; line-height: 1.6; font-family: var(--sans); }
+  .page-in p { margin: 0; }
+  .page-in h3 { font-family: var(--serif); font-weight: 400; font-size: 1.95em; line-height: 1; letter-spacing: -0.01em; margin: 0 0 .4em; }
+  .page-in button { appearance: none; border: 0; background: none; padding: 0; margin: 0; font: inherit; color: inherit; text-align: left; }
+  .page-in :focus-visible, .reader-bar :focus-visible { outline: 2px solid var(--tone, #fff); outline-offset: 3px; }
+  .page-in .para + .para { margin-top: 2.2em; }
+  .page-in .soft { color: #6d5f4b; }
+  .page-in .folio { position: absolute; bottom: 3.1%; left: 0; right: 0; text-align: center; font-family: var(--serif); font-size: 1.05em; line-height: 1; color: #6d5f4b; }
+  .endpaper { display: grid; place-items: center; }
+  .endpaper::before { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(0,0,0,.34), rgba(0,0,0,.34)), repeating-linear-gradient(45deg, rgba(255,255,255,.05) 0 1px, transparent 1px 7px); }
+  .endpaper i { position: relative; font-family: var(--serif); font-size: 64px; color: #e3b96a; }
+  .title-page { display: flex; flex-direction: column; align-items: flex-start; }
+  .title-page h2 { font-family: var(--serif); font-weight: 400; line-height: .92; letter-spacing: -0.02em; margin: 0 0 .28em; }
+  .title-page .lead { font-size: 1.22em; line-height: 1.4; margin-bottom: .7em; max-width: 30ch; }
+  .paper-btn { display: inline-block; margin-top: 1.5em; padding: .75em 1.3em; background: #1b1610; color: #f6ecd6; text-decoration: none; }
+  .paper-btn:hover { background: var(--tone); }
+  .paper-link { color: inherit; text-underline-offset: 5px; text-decoration-color: #b9a987; }
+  .paper-link:hover { text-decoration-color: currentColor; }
+  .contents { list-style: none; margin: auto 0 0; padding: 0; width: 100%; }
+  .contents button { display: flex; width: 100%; justify-content: space-between; gap: 20px; padding: .32em 0; border-top: 1px solid #d3c5a5; }
+  .contents button span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .contents button:hover { color: var(--tone); }
+  .half { position: absolute; left: 0; width: 100%; overflow: hidden; }
+  .half img { position: absolute; top: 0; height: auto; max-width: none; }
+  .photo-full, .photo-full img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .photo-wide { position: absolute; left: 9%; right: 9%; top: 50%; transform: translateY(-52%); }
+  .photo-wide img { width: 100%; display: block; }
+  .tiles { flex: 1; min-height: 0; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; }
+  .tiles figure { margin: 0; }
+  .tiles figcaption { font-size: .86em; line-height: 1.2; padding-top: .5em; color: #6d5f4b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .page-in .pic { position: relative; display: block; width: 100%; overflow: hidden; box-shadow: 0 1px 2px rgba(40,24,8,.3), 0 8px 18px rgba(40,24,8,.16); transition: transform 220ms ease; }
+  .page-in .pic:hover { transform: translateY(-3px); }
+  .page-in .pic img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+  .page-in .pic.plain { box-shadow: none; }
+  .page-in .pic.plain img { object-fit: contain; object-position: center; }
+  /* Mockups on the pages: phone, laptop, browser window */
+  .phone-set { display: flex; align-items: center; justify-content: center; width: 100%; }
+  .page-in .phone { flex: none; position: relative; background: #0a0a0c; box-shadow: 0 0 0 1.5px #4a4b50, 0 22px 40px rgba(40,24,8,.34), 0 4px 10px rgba(40,24,8,.2); transition: transform 220ms ease; }
+  .page-in .phone:hover, .page-in .lap:hover, .page-in .win:hover { transform: translateY(-3px); }
+  .phone .ig, .phone .ig span { display: block; } .phone .ig-in, .phone .ig-status, .phone .ig-who, .phone .ig-acts, .phone .ig-dots, .phone .ig-nav, .phone .ig-reply { display: flex !important; } .phone .ig-top, .phone .ig-ava { display: grid !important; }
+  .phone-picks { display: grid; gap: 6px; }
+  .page-in .phone-picks button { aspect-ratio: 1; overflow: hidden; border-radius: 4px; transition: transform 160ms ease, box-shadow 160ms ease; }
+  .page-in .phone-picks button:hover { transform: scale(1.06); } .page-in .phone-picks button[aria-pressed="true"] { box-shadow: 0 0 0 2px #efe5cf, 0 0 0 4px var(--tone); }
+  .phone-picks img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .page-in .lap { position: relative; display: block; transition: transform 220ms ease; filter: drop-shadow(0 12px 14px rgba(40,24,8,.26)); }
+  .lap-lid { display: block; width: 86em; margin: 0 auto; padding: 1.5em 1.5em 2em; border-radius: 2.4em 2.4em 0 0; background: #0b0b0d; box-shadow: inset 0 0 0 .35em #8f939b; }
+  .lap-screen { display: block; aspect-ratio: 16 / 10; overflow: hidden; border-radius: .8em; background: #fff; }
+  .lap-bar { display: flex; align-items: center; gap: .9em; height: 3.2em; padding: 0 1.5em; background: #e6e7ea; } .lap-bar i { width: 1.15em; height: 1.15em; border-radius: 50%; background: #ff5f57; } .lap-bar i:nth-child(2) { background: #febc2e; } .lap-bar i:nth-child(3) { background: #28c840; }
+  .lap-view { display: block; height: calc(100% - 3.2em); overflow: hidden; container-type: size; }
+  .lap-view img { display: block; width: 100%; min-height: 100%; object-fit: cover; object-position: top; } .lap-view img.long { transition: transform 900ms ease; }
+  .lap:hover .long, .lap:focus-visible .long { transform: translateY(calc(-100% + 100cqh)); transition: transform var(--secs) linear 250ms; }
+  .lap-base { display: block; height: 2.6em; border-radius: .3em .3em 2.2em 2.2em / .3em .3em 1.8em 1.8em; background: linear-gradient(#d7dade, #a4a8af 45%, #6f737a); position: relative; } .lap-base::after { content: ""; position: absolute; left: 42%; right: 42%; top: 0; height: .9em; border-radius: 0 0 .9em .9em; background: #8a8e95; }
+  .page-in .win { display: block; overflow: hidden; border-radius: 6px; background: #fff; box-shadow: 0 1px 3px rgba(40,24,8,.3), 0 12px 22px rgba(40,24,8,.2); transition: transform 220ms ease; } .win img { display: block; width: 100%; }
+  .play { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px; border-radius: 50%; background: rgba(12,10,8,.72); }
+  .play::after { content: ""; position: absolute; left: 18px; top: 14px; border: solid transparent; border-width: 9px 0 9px 14px; border-left-color: #fff; }
+  .next-page { display: grid; place-items: center; }
+  .next-page button { display: flex; flex-direction: column; align-items: center; gap: 1.2em; }
+  .next-page img { display: block; box-shadow: 0 20px 40px rgba(40,24,8,.35); transition: transform 300ms ease; }
+  .next-page button:hover img { transform: translateY(-6px) rotate(-1deg); }
+  .next-title { font-family: var(--serif); font-size: 2.1em; line-height: 1; text-align: center; }
+  .reader-bar { position: absolute; left: 0; right: 0; bottom: 20px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 24px; padding: 0 clamp(16px, 5vw, 80px); color: var(--ink); }
+  .reader-close { justify-self: start; }
+  .reader-turn { display: flex; align-items: center; gap: 14px; }
+  .reader-turn > span { min-width: 104px; text-align: center; font-size: 15px; font-variant-numeric: tabular-nums; }
+  .round { width: 48px; height: 48px; border-radius: 50%; border: 1px solid rgba(240,232,216,.4); background: rgba(8,12,20,.6); color: var(--ink); font: 400 19px/1 var(--sans); padding: 0; transition: background 160ms ease, color 160ms ease; }
+  .round:hover:not(:disabled) { background: var(--ink); color: #0b0f18; }
+  .round:disabled { opacity: .3; }
+  .reader-books { justify-self: end; display: flex; gap: 28px; }
+  /* Portfolio page: covers facing you, on black shelves */
+  .rack { margin-top: 72px; }
+  .rack h2 { font-family: var(--serif); font-weight: 400; font-size: clamp(30px, 3.2vw, 44px); line-height: 1; margin: 0 0 30px; }
+  .rack ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); row-gap: 52px; }
+  .rack li { display: flex; flex-direction: column; }
+  .rack-spot { padding: 0 9%; display: block; position: relative; }
+  .rack-spot::after { content: ""; display: block; height: 16px; margin: 0 -12%; background: linear-gradient(#343843, #14161c 22%, #0b0d12); box-shadow: 0 16px 22px rgba(0,0,0,.55); }
+  .rack-book { display: block; position: relative; width: 100%; aspect-ratio: 9 / 14; transform-origin: 50% 100%; transition: transform 320ms cubic-bezier(.2,.8,.2,1); box-shadow: 0 0 34px rgba(0,0,0,.6); border-radius: 2px 4px 4px 2px; overflow: hidden; }
+  .rack-book img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .rack-book::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0,0,0,.35), rgba(255,255,255,.2) 2.5%, rgba(0,0,0,.28) 5%, rgba(0,0,0,0) 9%); }
+  a:hover > .rack-spot .rack-book, a:focus-visible > .rack-spot .rack-book { transform: translateY(-12px); }
+  .rack a { color: inherit; text-decoration: none; }
+  .rack-label { display: block; padding: 18px 9% 0; }
+  .rack-label strong { display: block; font-family: var(--serif); font-weight: 400; font-size: 24px; line-height: 1.05; }
+  .rack-label span { display: block; margin-top: 6px; font-size: 14px; line-height: 1.4; color: var(--ink-dim); }
+  .rack li.soon .rack-book { opacity: .55; }
+  @media (max-width: 900px) {
+    .reader-bar { bottom: 16px; padding: 0 16px; gap: 10px; }
+    .reader-turn { gap: 6px; } .reader-turn > span { min-width: 66px; }
+    .reader-books button:first-child { display: none; }
+    .reader-bar .shelf-link { font-size: 14px; white-space: nowrap; }
+    .rack ul { grid-template-columns: repeat(2, 1fr); row-gap: 38px; }
+    .rack-label strong { font-size: 21px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .reader, .tome, .leaf, .tome.single .leaf.over, .tome-cover, .rack-book { animation: none; transition: none; } .leaf.moved .face::before { animation: none; } }
+
+  /* Bookshelf: the projects on the homepage */
+  .shelf { position: relative; height: 100vh; height: 100svh; min-height: 640px; max-height: 1080px; overflow: hidden; background: var(--bg); }
+  .shelf-stage { position: absolute; inset: 0; }
+  .shelf-head { position: absolute; z-index: 2; top: 96px; left: 0; right: 0; display: flex; justify-content: space-between; align-items: flex-end; gap: 20px 48px; flex-wrap: wrap; pointer-events: none; }
+  .shelf-tabs { display: flex; gap: 4px 30px; flex-wrap: wrap; pointer-events: auto; }
+  .shelf-tabs .filter-tab { color: var(--ink-dim); }
+  .shelf-tabs .filter-tab.active { color: #fff; }
+  .shelf-foot { position: absolute; z-index: 2; bottom: 30px; left: 0; right: 0; display: flex; justify-content: space-between; align-items: baseline; gap: 24px; font-size: 16px; color: var(--ink-dim); pointer-events: none; }
+  .shelf-foot strong { font-family: var(--serif); font-weight: 400; font-size: 26px; color: var(--ink); margin-right: 14px; }
+  .shelf-link { appearance: none; background: none; border: 0; padding: 6px 0; font: inherit; font-size: 15px; color: var(--ink-dim); text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 6px; cursor: pointer; pointer-events: auto; }
+  .shelf-link:hover { color: #fff; text-decoration-color: currentColor; }
+  /* The buttons have one fixed spot; the text above them grows upwards. */
+  .shelf-info { position: absolute; z-index: 3; left: 51%; top: calc(50% + 96px); width: min(41%, 560px); opacity: 0; visibility: hidden; transition: opacity 180ms ease, visibility 0s 180ms; }
+  .shelf-info::before { content: ""; position: absolute; z-index: -1; left: -90px; right: -90px; top: -330px; bottom: -70px; background: radial-gradient(closest-side, rgba(5,7,12,.82), rgba(5,7,12,.6) 55%, rgba(5,7,12,0)); pointer-events: none; }
+  .shelf-text { position: absolute; left: 0; right: 0; bottom: 100%; }
+  .shelf-info.on { opacity: 1; visibility: visible; transition: opacity 600ms ease 620ms; }
+  .shelf-info.leaving { opacity: 0; transition: opacity 250ms ease; }
+  .shelf-title { font-family: var(--serif); font-weight: 400; font-size: clamp(44px, min(5.4vw, 10vh), 88px); line-height: 0.94; letter-spacing: -0.02em; margin: 0; text-wrap: balance; }
+  .shelf-tagline { margin: 18px 0 6px; font-size: clamp(17px, 1.4vw, 20px); line-height: 1.45; max-width: 34ch; }
+  .shelf-meta { margin: 0 0 28px; font-size: 15px; color: var(--ink-dim); }
+  .shelf-actions { display: flex; align-items: center; gap: 26px; height: 48px; white-space: nowrap; }
+  .shelf-near { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 26px; }
+  .shelf-near button { appearance: none; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0 16px; height: 64px; padding: 0 18px; border: 1px solid rgba(240,232,216,.22); background: rgba(8,10,16,.72); color: var(--ink); font: 400 16px/1.2 var(--sans); text-align: left; transition: border-color 160ms ease, background 160ms ease; }
+  .shelf-near button:hover { border-color: var(--ink); background: rgba(24,28,38,.9); }
+  .shelf-near button:last-child { grid-template-columns: 1fr auto; text-align: right; }
+  .shelf-near button > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .shelf-keys { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .shelf-keys button:focus-visible { outline: none; }
+  @media (max-width: 900px) {
+    .shelf { min-height: 660px; max-height: 860px; }
+    .shelf-head { top: 88px; }
+    .shelf-head { transition: opacity 300ms ease, visibility 0s; }
+    .shelf-head.reading { opacity: 0; visibility: hidden; transition: opacity 300ms ease, visibility 0s 300ms; }
+    .shelf-tabs { gap: 2px 18px; }
+    .shelf-info { left: 0; right: 0; width: auto; top: auto; bottom: 22px; transform: none; padding: 0 22px; }
+    .shelf-title { font-size: 42px; }
+    .shelf-tagline { margin: 8px 0 4px; font-size: 16px; }
+    .shelf-meta { margin-bottom: 16px; }
+    .shelf-text { position: static; }
+    .shelf-info::before { left: 0; right: 0; top: -40px; bottom: -40px; background: linear-gradient(rgba(5,7,12,0), rgba(5,7,12,.85) 34%); }
+    .shelf-near { margin-top: 16px; gap: 10px; }
+    .shelf-near button { height: 54px; padding: 0 12px; gap: 0 10px; font-size: 15px; }
+    .shelf-foot { bottom: 24px; }
   }
 
   .filter-tab {
@@ -453,9 +590,10 @@
   <div class="grain" aria-hidden="true"></div>
   <div id="root"></div>
 
-  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
-  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
-  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+  <script src="book-media.js"></script>
+  <script>window.loadBookshelf = () => import(new URL("bookshelf.js", document.baseURI).href);</script>
+  <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js" integrity="sha384-DGyLxAyjq0f9SPpVevD6IgztCFlnMF6oW/XQGmfe+IsZ8TqEiDrcHkMLKI6fiB/Z" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" integrity="sha384-gTGxhz21lVGYNMcdJOyq01Edg0jhn/c22nsx0kyqP0TxaV5WVdsSH1fSDUf5YJj1" crossorigin="anonymous"></script>
 
   <!-- image-slot web component -->
   <script>
@@ -1247,126 +1385,48 @@ function useIsMobile(bp = 768) {
   return m;
 }
 
-function ThumbPlaceholder({ label, tone = "warm", variant = "bokeh" }) {
-  const palettes = {
-    warm:    ["#1e1612", "#3a2418", "#8a4622"],
-    cool:    ["#060c18", "#0d1a38", "#1a3570"],
-    moss:    ["#141a14", "#22301f", "#446e3a"],
-    rose:    ["#1e1014", "#3d1820", "#8a2e3a"],
-    plum:    ["#16101e", "#2a1840", "#5a2e7a"],
-    sand:    ["#1c1814", "#352a1e", "#6e553a"],
-    ochre:   ["#1e1810", "#3a2e16", "#8a6a28"],
-    crimson: ["#130608", "#3a0e14", "#c0182a"],
-    purple:  ["#060810", "#0e1440", "#1c2e78"],
-  };
-  const p = palettes[tone] || palettes.warm;
-  if (variant === "stripes") return (
-    <div className="ed-thumb-inner" style={{ background: `radial-gradient(70% 60% at 50% 35%, ${p[2]} 0%, ${p[1]} 50%, ${p[0]} 100%)` }}>
-      <div className="ed-thumb-inner" style={{ position: "absolute", inset: 0, backgroundImage: `repeating-linear-gradient(135deg, transparent 0, transparent 18px, rgba(244,236,216,0.05) 18px, rgba(244,236,216,0.05) 36px)`, transition: "none" }} />
-      <div className="ph-label">{label}</div>
-    </div>
-  );
-  return (
-    <div className="ed-thumb-inner" style={{ background: `radial-gradient(70% 60% at 50% 35%, ${p[2]} 0%, ${p[1]} 50%, ${p[0]} 100%)`, overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center" }}>
-      <span style={{ fontFamily: "var(--serif)", fontSize: "clamp(48px, 8vw, 96px)", fontWeight: 700, fontStyle: "italic", color: "rgba(255,255,255,0.08)", letterSpacing: "-0.02em", textAlign: "center", lineHeight: 1, padding: "0 12px", userSelect: "none", transition: "none" }}>{label.replace(" — drop artwork", "")}</span>
-    </div>
-  );
-}
-
 const PROJECTS = [
-  // 2026 — featured first
-  { id: "eindproject",       title: "Eindproject",          tagline: "A showcase of everything learned during my internship.",         category: "Web",             role: "Concept, Design, Dev",  year: "2026", status: "Live",         featured: true,              href: "https://brentdemulder-eindproject.netlify.app", hero: "assets/projects/NEW/Web/Heroes/Eindproject.png", thumb: "assets/projects/NEW/Web/Thumbnails/Eindproject.png" },
-  { id: "uptx",              title: "UPTX",                 tagline: "Studio website for design and development services.",            category: "Web",             role: "Identity, Site, Dev",   year: "2026", status: "Live",         featured: true, tone: "warm",  href: "https://uptx.be",              hero: "assets/projects/NEW/Web/Heroes/achtergrond uptx.png", thumb: "assets/projects/NEW/Web/Thumbnails/UPTX.png" },
-  { id: "lumeo",             title: "Lumeo",                tagline: "Letterboxd, Netflix and Disney — combined into one.",           category: "Web",             role: "Concept, UX/UI Design", year: "2026",                           featured: true, status: "Coming Soon", tone: "plum",                                                                 thumb: "assets/projects/NEW/Web/Thumbnails/Lumeo.png" },
-  // 2026 — non-featured, colours mixed
-  { id: "feline",            title: "Poezenhotel Feline",   tagline: "A small hotel for cats, designed warmly.",                      category: "Web",             role: "Site, Identity",        year: "2026", status: "Live",                         tone: "rose",  href: "https://poezenhotelfeline.be",                  hero: "assets/projects/NEW/Web/Heroes/poezenhotel feline.png", thumb: "assets/projects/NEW/Web/Thumbnails/Poezenhotel Feline.png" },
-  { id: "wuustwezel",        title: "Gemeente Wuustwezel",  tagline: "Marketing project for the municipality of Wuustwezel.",        category: "Brand",           role: "Marketing, Design",     year: "2026",                                           tone: "moss",                                                                 thumb: "assets/projects/NEW/Brand/Thumbnails/Gemeente Wuustwezel.png" },
-  { id: "stromer",           title: "Stromer",              tagline: "Static and motion Meta ads for a premium cycling brand.",      category: "Social & Motion", role: "Motion, Social",        year: "2026",                                           tone: "cool",                                                                 featured: true, thumb: "assets/projects/NEW/Motion&Socials/Thumbnails/Stromer.png",          objectPos: "20% center" },
-  { id: "francais-web",      title: "Français at Work",     tagline: "Website for a self-employed French teacher for professionals.", category: "Web",             role: "Design, Dev",           year: "2026", status: "Live",                         tone: "warm",  href: "https://francaisatwork.eu",                     hero: "assets/projects/NEW/Web/Heroes/Francais at Work.png", thumb: "assets/projects/NEW/Web/Thumbnails/Francais at Work.png" },
-  { id: "thomas-more",       title: "Thomas More",          tagline: "Social media campaign posts — motion and static.",             category: "Social & Motion", role: "Social Design",         year: "2026",                                           tone: "plum",                                                                 thumb: "assets/projects/NEW/Motion&Socials/Thumbnails/Thomas More.png",      objectPos: "20% center" },
-  { id: "studio-linea-brand", title: "Studio Linea",         tagline: "Brand identity developed alongside the Studio Linea website.",     category: "Brand",           role: "Brand Identity",        year: "2026",                                           tone: "purple",                                                               thumb: "assets/projects/NEW/Brand/Thumbnails/Studio Linea.png" },
-  { id: "studio-linea",      title: "Studio Linea",         tagline: "Team school project: full brand identity and a live website.",  category: "Web",             role: "Design, Dev, Branding", year: "2026", status: "Live",                         tone: "purple", href: "https://wpnet.apstudent.be/09/site008/",        hero: "assets/projects/NEW/Web/Heroes/Studio Linea.png", thumb: "assets/projects/NEW/Web/Thumbnails/Studio Linea.png" },
-  { id: "francais-brand",    title: "Français at Work",     tagline: "Brand concept exploration for F@W.",                           category: "Brand",           role: "Brand Identity",        year: "2026",                                           tone: "warm",                                                                 images: ["assets/projects/NEW/Brand/Francais at Work/2de website versies/1_FAW - Home.png","assets/projects/NEW/Brand/Francais at Work/2de website versies/2_FAW - Wat je krijgt.png","assets/projects/NEW/Brand/Francais at Work/2de website versies/3_FAW - Over Mij.png","assets/projects/NEW/Brand/Francais at Work/2de website versies/4_FAW - Blog.png","assets/projects/NEW/Brand/Francais at Work/2de website versies/5_FAW - Contact.png","assets/projects/NEW/Brand/Francais at Work/2de website versies/6_FAW - Gratis.png"], thumb: "assets/projects/NEW/Brand/Thumbnails/Francais at Work.png" },
-  { id: "gedeon-richter",    title: "Gedeon Richter Pro",   tagline: "Pages and content blocks for a pharmaceutical brand.",         category: "Web",             role: "UI Design",             year: "2026",                                           tone: "purple",                                                                 href: "https://gedeonrichterpro.com/nl-be/", hero: "assets/projects/NEW/Web/Heroes/Gedeon Richter pro.png", thumb: "assets/projects/NEW/Web/Thumbnails/Gedeon Richter Pro.png" },
-  { id: "oscare",            title: "Oscare",               tagline: "Concept campaign designs for Oscare.",                         category: "Brand",           role: "Campaign Design",       year: "2026",                                           tone: "ochre",                                                                thumb: "assets/projects/NEW/Brand/Thumbnails/Oscare.png" },
-  // 2026 — coming soon
-  { id: "curendis",          title: "Curendis",             tagline: "Concept pages for a new website redesign.",                     category: "Web",             role: "UI Design",             year: "2026", status: "Coming Soon",                  tone: "cool",                                                                 thumb: "assets/projects/NEW/Web/Thumbnails/Curendis.png" },
-  { id: "june20-social",     title: "JUNE20 Social",        tagline: "Motion design for a job vacancy post.",                        category: "Social & Motion", role: "Motion Design",         year: "2026", status: "Coming Soon",                  tone: "moss",                                                                 thumb: "assets/projects/NEW/Motion&Socials/Thumbnails/June20.png",           objectPos: "20% center" },
-  { id: "june20-web",        title: "JUNE20 Web",           tagline: "Design concepts for footers, headers and pages.",              category: "Web",             role: "UI Design",             year: "2026", status: "Coming Soon",                  tone: "moss",                                                                 thumb: "assets/projects/NEW/Web/Thumbnails/June20.png" },
-  // 2025
-  { id: "flipper",           title: "Flipper",              tagline: "Rebranding of swimming club Flipper from Mortsel.",             category: "Brand",           role: "Branding, Design",      year: "2025",                                           tone: "cool",                                                                 thumb: "assets/projects/NEW/Brand/Thumbnails/Flipper.png" },
-  { id: "cattractive",       title: "Cattractive",          tagline: "Website for Nicky, a home-based cat groomer.",                  category: "Web",             role: "Design, Dev",           year: "2025",                                           tone: "rose",                                                                 hero: "assets/projects/NEW/Web/Heroes/Cattractive.png", status: "Coming Soon", thumb: "assets/projects/NEW/Web/Thumbnails/Cattractive.png" },
-  { id: "parijs-foto",       title: "Paris",                tagline: "Street and travel photography from Paris.",                   category: "Photography",     role: "Photography",           year: "2025",                                           tone: "sand",                                                                 heroVideo: "assets/projects/NEW/Photography/Parijs/Hero video/Parijs video.mp4", thumb: "assets/projects/NEW/Photography/Thumbnails/Paris.png",   images: ["assets/projects/NEW/Photography/Parijs/Parijs (1).png","assets/projects/NEW/Photography/Parijs/Parijs (2).png","assets/projects/NEW/Photography/Parijs/Parijs (3).png","assets/projects/NEW/Photography/Parijs/Parijs (4).png","assets/projects/NEW/Photography/Parijs/Parijs (5).png","assets/projects/NEW/Photography/Parijs/Parijs (6).png","assets/projects/NEW/Photography/Parijs/Parijs (7).png","assets/projects/NEW/Photography/Parijs/Parijs (8).png","assets/projects/NEW/Photography/Parijs/Parijs (9).png","assets/projects/NEW/Photography/Parijs/Parijs (10).png","assets/projects/NEW/Photography/Parijs/Parijs (11).png","assets/projects/NEW/Photography/Parijs/Parijs (12).png","assets/projects/NEW/Photography/Parijs/Parijs (13).png","assets/projects/NEW/Photography/Parijs/Parijs (14).png"] },
-  { id: "de-schakel",        title: "De Schakel",           tagline: "Rebranding of VZW De Schakel in Puurs.",                       category: "Brand",           role: "Rebranding, Design",    year: "2025",                                           tone: "warm",                                                                 thumb: "assets/projects/NEW/Brand/Thumbnails/De Schakel.png" },
-  { id: "dinant",            title: "Dinant",               tagline: "Photography from Dinant.",                                     category: "Photography",     role: "Photography",           year: "2025",                                           tone: "cool",                                                                 thumb: "assets/projects/NEW/Photography/Thumbnails/Dinant.png",  images: ["assets/projects/NEW/Photography/Dinant/Dinant (1).png","assets/projects/NEW/Photography/Dinant/Dinant (2).png","assets/projects/NEW/Photography/Dinant/Dinant (3).png","assets/projects/NEW/Photography/Dinant/Dinant (4).png","assets/projects/NEW/Photography/Dinant/Dinant (5).png"] },
-  { id: "hingene",           title: "Hingene",              tagline: "Photography from Hingene.",                                    category: "Photography",     role: "Photography",           year: "2025",                                           tone: "moss",                                                                 thumb: "assets/projects/NEW/Photography/Thumbnails/Hingene.png", images: ["assets/projects/NEW/Photography/Hingene/Hingene (1).png","assets/projects/NEW/Photography/Hingene/Hingene (2).png","assets/projects/NEW/Photography/Hingene/Hingene (3).png","assets/projects/NEW/Photography/Hingene/Hingene (4).png","assets/projects/NEW/Photography/Hingene/Hingene (5).png","assets/projects/NEW/Photography/Hingene/Hingene (6).png","assets/projects/NEW/Photography/Hingene/Hingene (7).png","assets/projects/NEW/Photography/Hingene/Hingene (8).png"] },
-  { id: "budapest",          title: "Budapest",             tagline: "Architecture and street photography from Budapest.",          category: "Photography",     role: "Photography",           year: "2025",                                           tone: "warm",                                                                 thumb: "assets/projects/NEW/Photography/Thumbnails/Budapest.png",images: ["assets/projects/NEW/Photography/Boedapest/Boedapest (1).png","assets/projects/NEW/Photography/Boedapest/Boedapest (2).png","assets/projects/NEW/Photography/Boedapest/Boedapest (3).png","assets/projects/NEW/Photography/Boedapest/Boedapest (4).png","assets/projects/NEW/Photography/Boedapest/Boedapest (5).png","assets/projects/NEW/Photography/Boedapest/Boedapest (6).png","assets/projects/NEW/Photography/Boedapest/Boedapest (7).png","assets/projects/NEW/Photography/Boedapest/Boedapest (8).png"] },
-  { id: "croatia",           title: "Croatia",              tagline: "Travel photography from Croatia.",                            category: "Photography",     role: "Photography",           year: "2025",                                           tone: "cool",                                                                 thumb: "assets/projects/NEW/Photography/Thumbnails/Croatia.png", images: ["assets/projects/NEW/Photography/Kroatië/Kroatië (1).png","assets/projects/NEW/Photography/Kroatië/Kroatië (2).png","assets/projects/NEW/Photography/Kroatië/Kroatië (3).png","assets/projects/NEW/Photography/Kroatië/Kroatië (5).png","assets/projects/NEW/Photography/Kroatië/Kroatië (6).png","assets/projects/NEW/Photography/Kroatië/Kroatië (7).png","assets/projects/NEW/Photography/Kroatië/Kroatië (8).png","assets/projects/NEW/Photography/Kroatië/Kroatië (9).png","assets/projects/NEW/Photography/Kroatië/Kroatië (10).png","assets/projects/NEW/Photography/Kroatië/Kroatië (11).png","assets/projects/NEW/Photography/Kroatië/Kroatië (12).png","assets/projects/NEW/Photography/Kroatië/Kroatië.png"] },
-  // 2024 — 2025
-  { id: "concept-websites",  title: "Concept Websites",     tagline: "Self-coded websites built during my studies.",                  category: "Web",             role: "Design, Dev",           year: "2024 — 2025",                                    tone: "cool",                                                                 status: "Coming Soon", thumb: "assets/projects/NEW/Web/Thumbnails/Concept Website.png" },
-  { id: "school-motion",     title: "School Projecten",     tagline: "Motion and concept work made during my studies.",              category: "Social & Motion", role: "Concept, Design",       year: "2024 — 2025",                                    tone: "warm",                                                                 thumb: "assets/projects/NEW/Motion&Socials/Thumbnails/School Projecten.png", objectPos: "20% center" },
+  // Order here = order on the site. Thumbnails come from make-thumbs.mjs.
+  { id: "eindproject",       title: "Eindproject",          tagline: "A showcase of everything learned during my internship.",         category: "Web",             role: "Concept, Design, Dev",  year: "2026", status: "Live",         featured: true,              href: "https://brentdemulder-eindproject.netlify.app", hero: "assets/projects/NEW/Web/Heroes/Eindproject.png", thumb: "assets/projects/thumbs/eindproject.webp" },
+  { id: "uptx",              title: "UPTX",                 tagline: "Studio website for design and development services.",            category: "Web",             role: "Identity, Site, Dev",   year: "2026", status: "Live",         featured: true, tone: "warm",  href: "https://uptx.be",              hero: "assets/projects/NEW/Web/Heroes/UPTX nieuwe website.png", thumb: "assets/projects/thumbs/uptx.webp" },
+  { id: "stromer",           title: "Stromer",              tagline: "Static and motion Meta ads for a premium cycling brand.",      category: "Social & Motion", role: "Motion, Social",        year: "2026",                                           tone: "cool",                                                                 featured: true, thumb: "assets/projects/thumbs/stromer.webp" },
+  { id: "feline",            title: "Poezenhotel Feline",   tagline: "A small hotel for cats, designed warmly.",                      category: "Web",             role: "Site, Identity",        year: "2026", status: "Live",                         tone: "rose",  href: "https://poezenhotelfeline.be",                  hero: "assets/projects/NEW/Web/Heroes/poezenhotel feline.png", thumb: "assets/projects/thumbs/feline.webp" },
+  { id: "wuustwezel",        title: "Gemeente Wuustwezel",  tagline: "Marketing project for the municipality of Wuustwezel.",        category: "Brand",           role: "Marketing, Design",     year: "2026",                                           tone: "moss",                                                                 thumb: "assets/projects/thumbs/wuustwezel.webp" },
+  { id: "francais-web",      title: "Français at Work",     tagline: "Website for a self-employed French teacher for professionals.", category: "Web",             role: "Design, Dev",           year: "2026", status: "Live",                         tone: "warm",  href: "https://francaisatwork.eu",                     hero: "assets/projects/NEW/Web/Heroes/Francais at Work.png", thumb: "assets/projects/thumbs/francais-web.webp" },
+  { id: "thomas-more",       title: "Thomas More",          tagline: "Social media campaign posts — motion and static.",             category: "Social & Motion", role: "Social Design",         year: "2026",                                           tone: "plum",                                                                 thumb: "assets/projects/thumbs/thomas-more.webp" },
+  { id: "studio-linea-brand", title: "Studio Linea",         tagline: "Brand identity developed alongside the Studio Linea website.",     category: "Brand",           role: "Brand Identity",        year: "2026",                                           tone: "purple",                                                               thumb: "assets/projects/thumbs/studio-linea-brand.webp" },
+  { id: "studio-linea",      title: "Studio Linea",         tagline: "Team school project: full brand identity and a live website.",  category: "Web",             role: "Design, Dev, Branding", year: "2026", status: "Live",                         tone: "purple", href: "https://wpnet.apstudent.be/09/site008/",        hero: "assets/projects/NEW/Web/Heroes/Studio Linea.png", thumb: "assets/projects/thumbs/studio-linea.webp" },
+  { id: "francais-brand",    title: "Français at Work",     tagline: "Brand concept exploration for F@W.",                           category: "Brand",           role: "Brand Identity",        year: "2026",                                           tone: "warm",                                                                 images: ["assets/projects/NEW/Brand/Francais at Work/2de website versies/1_FAW - Home.png","assets/projects/NEW/Brand/Francais at Work/2de website versies/2_FAW - Wat je krijgt.png","assets/projects/NEW/Brand/Francais at Work/2de website versies/3_FAW - Over Mij.png","assets/projects/NEW/Brand/Francais at Work/2de website versies/4_FAW - Blog.png","assets/projects/NEW/Brand/Francais at Work/2de website versies/5_FAW - Contact.png","assets/projects/NEW/Brand/Francais at Work/2de website versies/6_FAW - Gratis.png"], thumb: "assets/projects/thumbs/francais-brand.webp" },
+  { id: "gedeon-richter",    title: "Gedeon Richter Pro",   tagline: "Pages and content blocks for a pharmaceutical brand.",         category: "Web",             role: "UI Design",             year: "2026",                                           tone: "purple",                                                                 href: "https://gedeonrichterpro.com/nl-be/", hero: "assets/projects/NEW/Web/Heroes/Gedeon Richter pro.png", thumb: "assets/projects/thumbs/gedeon-richter.webp" },
+  { id: "oscare",            title: "Oscare",               tagline: "Concept campaign designs for Oscare.",                         category: "Brand",           role: "Campaign Design",       year: "2026",                                           tone: "ochre",                                                                thumb: "assets/projects/thumbs/oscare.webp" },
+  { id: "curendis",          title: "Curendis",             tagline: "Concept pages for a new website redesign.",                     category: "Web",             role: "UI Design",             year: "2026", tone: "cool",                                                                 hero: "assets/projects/NEW/Web/Heroes/Curendis.png", thumb: "assets/projects/thumbs/curendis.webp" },
+  { id: "june20-social",     title: "JUNE20 Social",        tagline: "Motion design for a job vacancy post.",                        category: "Social & Motion", role: "Motion Design",         year: "2026", tone: "moss",                                                                 thumb: "assets/projects/thumbs/june20-social.webp" },
+  { id: "june20-web",        title: "JUNE20 Web",           tagline: "Design concepts for footers, headers and pages.",              category: "Web",             role: "UI Design",             year: "2026", tone: "moss",                                                                 hero: "assets/projects/NEW/Web/JUNE20/Headers/Wireframe - 4.png", thumb: "assets/projects/thumbs/june20-web.webp" },
+  { id: "flipper",           title: "Flipper",              tagline: "Rebranding of swimming club Flipper from Mortsel.",             category: "Brand",           role: "Branding, Design",      year: "2025",                                           tone: "cool",                                                                 thumb: "assets/projects/thumbs/flipper.webp" },
+  { id: "parijs-foto",       title: "Paris",                tagline: "Street and travel photography from Paris.",                   category: "Photography",     role: "Photography",           year: "2025",                                           tone: "sand",                                                                 heroVideo: "assets/projects/NEW/Photography/Parijs/Hero video/Parijs video.mp4", thumb: "assets/projects/thumbs/parijs-foto.webp",   images: ["assets/projects/NEW/Photography/Parijs/Parijs (2).png","assets/projects/NEW/Photography/Parijs/Parijs (4).png","assets/projects/NEW/Photography/Parijs/Parijs (5).png","assets/projects/NEW/Photography/Parijs/Parijs (7).png","assets/projects/NEW/Photography/Parijs/Parijs (8).png","assets/projects/NEW/Photography/Parijs/Parijs (9).png","assets/projects/NEW/Photography/Parijs/Parijs (11).png","assets/projects/NEW/Photography/Parijs/Parijs (12).png","assets/projects/NEW/Photography/Parijs/Parijs (13).png","assets/projects/NEW/Photography/Parijs/Parijs (14).png"] },
+  { id: "de-schakel",        title: "De Schakel",           tagline: "Rebranding of VZW De Schakel in Puurs.",                       category: "Brand",           role: "Rebranding, Design",    year: "2025",                                           tone: "warm",                                                                 thumb: "assets/projects/thumbs/de-schakel.webp" },
+  { id: "dinant",            title: "Dinant",               tagline: "Photography from Dinant.",                                     category: "Photography",     role: "Photography",           year: "2025",                                           tone: "cool",                                                                 thumb: "assets/projects/thumbs/dinant.webp",  images: ["assets/projects/NEW/Photography/Dinant/Dinant (1).png","assets/projects/NEW/Photography/Dinant/Dinant (2).png","assets/projects/NEW/Photography/Dinant/Dinant (4).png","assets/projects/NEW/Photography/Dinant/Dinant (5).png"] },
+  { id: "hingene",           title: "Hingene",              tagline: "Photography from Hingene.",                                    category: "Photography",     role: "Photography",           year: "2025",                                           tone: "moss",                                                                 thumb: "assets/projects/thumbs/hingene.webp", images: ["assets/projects/NEW/Photography/Hingene/Hingene (1).png","assets/projects/NEW/Photography/Hingene/Hingene (3).png","assets/projects/NEW/Photography/Hingene/Hingene (4).png","assets/projects/NEW/Photography/Hingene/Hingene (5).png","assets/projects/NEW/Photography/Hingene/Hingene (6).png","assets/projects/NEW/Photography/Hingene/Hingene (7).png","assets/projects/NEW/Photography/Hingene/Hingene (8).png"] },
+  { id: "budapest",          title: "Budapest",             tagline: "Architecture and street photography from Budapest.",          category: "Photography",     role: "Photography",           year: "2025",                                           tone: "warm",                                                                 thumb: "assets/projects/thumbs/budapest.webp",images: ["assets/projects/NEW/Photography/Boedapest/Boedapest (1).png","assets/projects/NEW/Photography/Boedapest/Boedapest (4).png","assets/projects/NEW/Photography/Boedapest/Boedapest (5).png","assets/projects/NEW/Photography/Boedapest/Boedapest (6).png","assets/projects/NEW/Photography/Boedapest/Boedapest (8).png"] },
+  { id: "croatia",           title: "Croatia",              tagline: "Travel photography from Croatia.",                            category: "Photography",     role: "Photography",           year: "2025",                                           tone: "cool",                                                                 thumb: "assets/projects/thumbs/croatia.webp", images: ["assets/projects/NEW/Photography/Kroatië/Kroatië (1).png","assets/projects/NEW/Photography/Kroatië/Kroatië (2).png","assets/projects/NEW/Photography/Kroatië/Kroatië (3).png","assets/projects/NEW/Photography/Kroatië/Kroatië (6).png","assets/projects/NEW/Photography/Kroatië/Kroatië (12).png","assets/projects/NEW/Photography/Kroatië/Kroatië.png"] },
+  { id: "school-motion",     title: "School Projecten",     tagline: "Motion and concept work made during my studies.",              category: "Social & Motion", role: "Concept, Design",       year: "2024 — 2025",                                    tone: "warm",                                                                 thumb: "assets/projects/thumbs/school-motion.webp" },
+  // coming soon: no project page yet
+  { id: "lumeo",             title: "Lumeo",                tagline: "Letterboxd, Netflix and Disney — combined into one.",           category: "Web",             role: "Concept, UX/UI Design", year: "2026",                           status: "Coming Soon", tone: "plum",                                                                 thumb: "assets/projects/thumbs/lumeo.webp" },
+  { id: "cattractive",       title: "Cattractive",          tagline: "Website for Nicky, a home-based cat groomer.",                  category: "Web",             role: "Design, Dev",           year: "2025",                                           tone: "rose",                                                                 hero: "assets/projects/NEW/Web/Heroes/Cattractive.png", status: "Coming Soon", thumb: "assets/projects/thumbs/cattractive.webp" },
+  { id: "concept-websites",  title: "Concept Websites",     tagline: "Self-coded websites built during my studies.",                  category: "Web",             role: "Design, Dev",           year: "2024 — 2025",                                    tone: "cool",                                                                 status: "Coming Soon", thumb: "assets/projects/thumbs/concept-websites.webp" },
 ];
 
 const FILTERS = ["All", "Web", "Brand", "Social & Motion", "Photography"];
 
 
 const CAT_TONE = { "Web": "crimson", "Brand": "purple", "Social & Motion": "cool", "Photography": "sand" };
-const TONE_OVERLAY = { crimson: "rgba(192,24,42,0.38)", purple: "rgba(122,58,168,0.38)", cool: "rgba(20,60,140,0.38)", sand: "rgba(212,96,26,0.38)" };
 const TONE_COLOR = { crimson: "#c0182a", purple: "#7a3aa8", cool: "#1e50a0", sand: "#d4601a" };
-
-function EdCard({ p, large = false, ratio }) {
-  const { t } = useLang();
-  const ref = useReveal({ threshold: 0.1 });
-  const aspectRatio = ratio || "16/9";
-  const tone = CAT_TONE[p.category] || "crimson";
-  const overlay = TONE_OVERLAY[tone];
-  return (
-    <article ref={ref} className="fade-up">
-      <a href={p.status === "Coming Soon" ? "#" : `#/project/${p.id}`}
-         className="ed-card"
-         onClick={(e) => { if (p.status === "Coming Soon") e.preventDefault(); }}>
-
-        <div className="ed-thumb" style={{ aspectRatio, borderTop: `2px solid ${TONE_COLOR[tone]}` }}>
-          {p.thumb
-            ? <>
-                <img src={p.thumb} alt={p.title} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: p.objectPos || "center center" }} />
-              </>
-            : <ThumbPlaceholder label={`${p.title} — drop artwork`} tone={tone} variant={p.status === "Coming Soon" || p.id === "lumeo" ? "stripes" : "bokeh"} />
-          }
-          <div style={{ position: "absolute", top: 14, right: 14, display: "flex", gap: 8, zIndex: 3 }}>
-            {p.featured && <span className="chip ag" style={{ borderColor: "#c84050", background: "rgba(8,12,20,0.82)", backdropFilter: "blur(10px)" }}>{t.card.featured}</span>}
-            {p.status === "Coming Soon" && <span className="chip ag" style={{ borderColor: "#c84050", background: "rgba(8,12,20,0.82)", backdropFilter: "blur(10px)" }}>{t.card.soon}</span>}
-          </div>
-          <div className="ed-hover">
-            <span style={{ fontFamily: "var(--mono)", fontSize: 10, letterSpacing: "0.22em", textTransform: "uppercase", color: "#fff", padding: "8px 14px", border: "1px solid rgba(255,255,255,0.7)", background: "rgba(0,0,0,0.5)", backdropFilter: "blur(8px)" }}>
-              {p.status === "Coming Soon" ? t.card.previewSoon : t.card.viewProject}
-            </span>
-            <span style={{ fontFamily: "var(--mono)", fontSize: 10, letterSpacing: "0.22em", textTransform: "uppercase", color: "rgba(255,255,255,0.75)" }}>{p.role}</span>
-          </div>
-        </div>
-        <div className="ed-meta">
-          <div>
-            <h3 style={{ margin: 0, fontSize: large ? "clamp(28px, 3vw, 40px)" : "clamp(22px, 2vw, 30px)", lineHeight: 1.05 }}>{p.title}</h3>
-            <p style={{ margin: "6px 0 0", fontSize: 13, color: "var(--ink-dim)" }}>{p.tagline}</p>
-          </div>
-          <div style={{ textAlign: "right", fontFamily: "var(--mono)", fontSize: 10, letterSpacing: "0.18em", textTransform: "uppercase", color: "var(--ink-faint)" }}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 6 }}>
-              <span style={{ width: 6, height: 6, borderRadius: "50%", background: TONE_COLOR[tone], flexShrink: 0 }} />
-              {p.category}
-            </div>
-            <div style={{ marginTop: 4 }}>{p.year}</div>
-          </div>
-        </div>
-      </a>
-    </article>
-  );
-}
 
 const COPY = {
   en: {
     nav:   { home: "Home", about: "About", portfolio: "Portfolio", contact: "Contact" },
     footer: { tagline: "Graphic designer working at the seams of film, music, and machines that think.", pages: "Pages", elsewhere: "Elsewhere", reach: "Reach", composed: "Composed in Bornem · ◇" },
-    hero:  { eyebrow: "Portfolio · 2025 — 2026", tagline1: "Your Friendly Neighborhood designer.", tagline2: "Interested in film, music, and the craft", tagline3: "that lives somewhere between both.", scroll: "Scroll" },
+    hero:  { eyebrow: "Portfolio · 2025 — 2026", tagline1: "Your Friendly Neighborhood designer.", tagline2: "Interested in film, music, and the craft", tagline3: "that lives somewhere between both.", cta: "See my work", scroll: "Scroll" },
     featured: { eyebrow: "Featured Work · 03", heading: "Some", headingItalic: "recent", heading2: "pieces.", viewAll: "View all work" },
     aboutTeaser: { eyebrow: "About · 02", body: "I'm a graphic and web designer based in Belgium, currently finishing my studies. I spend most of my time building websites and brands, but the stuff that really gets me going is film, music, and the kind of design that feels like it belongs in both. As a graphic and UX/UI designer, I try to translate that mix into work you feel, not just see.", readMore: "Read more", downloadCV: "Download CV" },
     contactTeaser: { eyebrow: "Let's talk · 04", heading: "Have a ", headingAccent: "project", headingSuffix: " in mind?", body: "Open for collaborations, commissions, and curious conversations.", getInTouch: "Get in touch", seeWork: "See the work" },
@@ -1378,7 +1438,7 @@ const COPY = {
       bio3: "When I’m not chasing a deadline or a melody, you’ll find me on a football pitch, a basketball court, or in the gym. Sport is how I switch my brain off. Even designers need to touch grass.",
       downloadCV: "Download CV", getInTouch: "Get in touch",
       factsheet: "Factsheet · 03",
-      facts: [["Currently","Writing my first book, working on various web projects"],["Degree","Graduaat Digitale Vormgeving"],["Based In","Bornem · Antwerp · BE — available remote"],["Languages","EN · NL"],["Open To","Freelance, collaborations"]],
+      facts: [["Currently","Intern at Bundl, writing my first book, working on various web projects"],["Degree","Graduaat Digitale Vormgeving"],["Based In","Bornem · Antwerp · BE — available remote"],["Languages","EN · NL"],["Open To","Freelance, collaborations"]],
       stack: "Stack · 04", stackHeading: "What’s in", stackItalic: "the bag.",
       stackGroups: [
         { title: "Design",      items: ["Figma","Photoshop","Illustrator","InDesign"] },
@@ -1391,12 +1451,13 @@ const COPY = {
     },
     portfolio: { eyebrow: "Portfolio · 03", heading: "Selected work.", projects: "projects", showing: "Showing", archive: "More archived work available on request.", archiveBtn: "Request the archive", filters: ["All","Web","Brand","Social & Motion","Photography"] },
     contact: { eyebrow: "Contact · 04", heading: "Let’s make something worth watching.", formEyebrow: "Tell me about your project.", nameLabel: "Your name", emailLabel: "Email", projectLabel: "Project type", messageLabel: "Tell me about it", messagePlaceholder: "Project, timeline, budget, references — anything that helps.", replyTime: "Typical reply · within 48h", channels: "Other channels", studioHours: "Studio Hours", studioTime: "Mon — Fri · 11:00 — 22:00 CET", studioLocation: "Bornem · Antwerp · Belgium. Weekends reserved for films and field recordings.", shortestRoute: "The shortest route ↓", copied: "Copied to clipboard ✓", clickCopy: "Click to copy", sent: "Sent ✓ Thanks.", sending: "Sending…", submit: "Let’s talk →", errGeneral: "Something went wrong. Please try again.", errNetwork: "Network error. Please check your connection and try again." },
-    card: { viewProject: "View Project ↗", previewSoon: "Preview Soon", featured: "★ Featured", soon: "Soon" },
+    card: { viewProject: "View Project ↗", previewSoon: "Preview Soon", featured: "★ Featured", soon: "Soon", open: "Open the book", comingSoon: "Coming soon", asGrid: "See everything as a grid", putBack: "Put it back", previous: "Previous book", next: "Next book", shelfHint: "Every book is a project. Pick one.", shelfHintTouch: "Swipe and pick a book" },
+    book: { close: "Close book", prevPage: "Previous page", nextPage: "Next page", prevBook: "Previous book", nextBook: "Next book", nextUp: "Next on the shelf", sponsored: "Sponsored", posts: "Posts", visit: "Visit the website", contents: "Contents", zoom: "Enlarge picture", play: "Play video", pdf: "Open the full PDF" },
   },
   nl: {
     nav:   { home: "Home", about: "Over mij", portfolio: "Portfolio", contact: "Contact" },
     footer: { tagline: "Grafisch ontwerper aan het snijpunt van film, muziek en machines die denken.", pages: "Pagina’s", elsewhere: "Elders", reach: "Bereik", composed: "Gemaakt in Bornem · ◇" },
-    hero:  { eyebrow: "Portfolio · 2025 — 2026", tagline1: "Jouw lokale ontwerper uit de buurt.", tagline2: "Geobsedeerd door film, muziek en het vakmanschap", tagline3: "dat ergens tussen beide leeft.", scroll: "Scroll" },
+    hero:  { eyebrow: "Portfolio · 2025 — 2026", tagline1: "Jouw lokale ontwerper uit de buurt.", tagline2: "Geobsedeerd door film, muziek en het vakmanschap", tagline3: "dat ergens tussen beide leeft.", cta: "Bekijk mijn werk", scroll: "Scroll" },
     featured: { eyebrow: "Uitgelicht Werk · 03", heading: "Enkele", headingItalic: "recente", heading2: "werken.", viewAll: "Bekijk alles" },
     aboutTeaser: { eyebrow: "Over mij · 02", body: "Ik ben een grafisch en webdesigner uit België, momenteel bezig met mijn studies. Ik breng het grootste deel van mijn tijd door met het bouwen van websites en merken, maar wat me echt enthousiast maakt is film, muziek en het soort design dat aanvoelt alsof het bij beide hoort. Als grafisch en UX/UI designer probeer ik die mix te vertalen naar werk dat je voelt, niet alleen ziet.", readMore: "Lees meer", downloadCV: "CV downloaden" },
     contactTeaser: { eyebrow: "Laten we praten · 04", heading: "Heb je een ", headingAccent: "project", headingSuffix: " in gedachten?", body: "Open voor samenwerkingen, opdrachten en nieuwsgierige gesprekken.", getInTouch: "Neem contact op", seeWork: "Bekijk het werk" },
@@ -1408,7 +1469,7 @@ const COPY = {
       bio3: "Als ik niet achter een deadline of een melodie aan jaag, vind je me op een voetbalveld, een basketbalveld of in de gym. Sport is hoe ik mijn hoofd leegmaak. Zelfs designers moeten af en toe buiten komen.",
       downloadCV: "CV downloaden", getInTouch: "Neem contact op",
       factsheet: "Factsheet · 03",
-      facts: [["Momenteel","Eerste boek schrijven, werken aan diverse webprojecten"],["Diploma","Graduaat Digitale Vormgeving"],["Gebaseerd In","Bornem · Antwerpen · BE — ook remote beschikbaar"],["Talen","EN · NL"],["Open Voor","Freelance, samenwerkingen"]],
+      facts: [["Momenteel","Stagiair bij Bundl, eerste boek schrijven, werken aan diverse webprojecten"],["Diploma","Graduaat Digitale Vormgeving"],["Gebaseerd In","Bornem · Antwerpen · BE — ook remote beschikbaar"],["Talen","EN · NL"],["Open Voor","Freelance, samenwerkingen"]],
       stack: "Stack · 04", stackHeading: "Wat zit er", stackItalic: "in de tas.",
       stackGroups: [
         { title: "Design",            items: ["Figma","Photoshop","Illustrator","InDesign"] },
@@ -1421,7 +1482,8 @@ const COPY = {
     },
     portfolio: { eyebrow: "Portfolio · 03", heading: "Geselecteerd werk.", projects: "projecten", showing: "Toont", archive: "Meer gearchiveerd werk beschikbaar op aanvraag.", archiveBtn: "Vraag het archief op", filters: ["Alles","Web","Brand","Social & Motion","Fotografie"] },
     contact: { eyebrow: "Contact · 04", heading: "Laten we iets maken dat de moeite waard is om naar te kijken.", formEyebrow: "Vertel me over je project.", nameLabel: "Jouw naam", emailLabel: "E-mail", projectLabel: "Type project", messageLabel: "Vertel me erover", messagePlaceholder: "Project, tijdlijn, budget, referenties — alles wat helpt.", replyTime: "Typische reactie · binnen 48u", channels: "Andere kanalen", studioHours: "Studiouren", studioTime: "Ma — Vr · 11:00 — 22:00 CET", studioLocation: "Bornem · Antwerpen · België. Weekenden gereserveerd voor films en veldopnames.", shortestRoute: "De kortste route ↓", copied: "Gekopieerd ✓", clickCopy: "Klik om te kopiëren", sent: "Verzonden ✓ Bedankt.", sending: "Versturen…", submit: "Laten we praten →", errGeneral: "Er ging iets mis. Probeer opnieuw.", errNetwork: "Netwerkfout. Controleer je verbinding en probeer opnieuw." },
-    card: { viewProject: "Bekijk Project ↗", previewSoon: "Binnenkort beschikbaar", featured: "★ Uitgelicht", soon: "Binnenkort" },
+    card: { viewProject: "Bekijk Project ↗", previewSoon: "Binnenkort beschikbaar", featured: "★ Uitgelicht", soon: "Binnenkort", open: "Open het boek", comingSoon: "Binnenkort", asGrid: "Bekijk alles als overzicht", putBack: "Zet terug", previous: "Vorig boek", next: "Volgend boek", shelfHint: "Elk boek is een project. Kies er een.", shelfHintTouch: "Veeg en kies een boek" },
+    book: { close: "Sluit boek", prevPage: "Vorige pagina", nextPage: "Volgende pagina", prevBook: "Vorig boek", nextBook: "Volgend boek", nextUp: "Volgende op de plank", sponsored: "Gesponsord", posts: "Berichten", visit: "Bekijk de website", contents: "Inhoud", zoom: "Vergroot afbeelding", play: "Speel video", pdf: "Open de volledige PDF" },
   },
 };
 const LangContext = React.createContext({ lang: "en", setLang: () => {} });
@@ -1451,7 +1513,7 @@ function Nav({ route }) {
   ];
   return (
     <>
-      <nav style={{ position: "fixed", top: 0, left: 0, right: 0, zIndex: 100, padding: "22px 0", backdropFilter: scrolled ? "blur(14px) saturate(140%)" : "none", background: scrolled ? "rgba(8, 12, 20, 0.85)" : "transparent", borderBottom: scrolled ? "1px solid var(--rule)" : "1px solid transparent", transition: "background 300ms ease, border-color 300ms ease, backdrop-filter 300ms ease" }}>
+      <nav style={{ position: "fixed", top: 0, left: 0, right: 0, zIndex: 100, padding: "22px 0", background: scrolled ? "rgba(8, 12, 20, 0.94)" : "transparent", borderBottom: scrolled ? "1px solid var(--rule)" : "1px solid transparent", transition: "background 300ms ease, border-color 300ms ease" }}>
         <div className="container" style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <a href="#/home" style={{ fontFamily: "var(--serif)", fontSize: 22, letterSpacing: "-0.01em", color: "var(--ink)", textDecoration: "none", display: "flex", alignItems: "center", gap: 10 }}>
             <span style={{ fontStyle: "italic" }}>Brent</span>
@@ -1553,7 +1615,7 @@ function Footer() {
   );
 }
 
-Object.assign(window, { Nav, Marquee, Footer, EdCard, ThumbPlaceholder, useReveal, useIsMobile, PROJECTS, FILTERS, LangContext, useLang, COPY, TONE_COLOR, CAT_TONE });
+Object.assign(window, { Nav, Marquee, Footer, useReveal, useIsMobile, PROJECTS, FILTERS, LangContext, useLang, COPY, TONE_COLOR, CAT_TONE });
   </script>
 
   <!-- pages -->
@@ -1643,8 +1705,18 @@ function HeroCanvas() {
   );
 }
 
-function HeroSpline({ mobile }) {
+function HeroSpline({ mobile, active }) {
   const ref = React.useRef(null);
+  // Out of view, or a book on top: pause the 3D, so all power goes to what you are looking at.
+  React.useEffect(() => {
+    let timer; const apply = () => {
+      const app = ref.current && ref.current._spline;
+      if (!app || !app.stop) { timer = setTimeout(apply, 300); return; }
+      if (active) app.play(); else app.stop();
+      if (!active && !app.isStopped) timer = setTimeout(apply, 300);
+    };
+    timer = setTimeout(apply, active ? 0 : 60); return () => clearTimeout(timer);
+  }, [active]);
   React.useEffect(() => {
     const hide = () => {
       const viewer = ref.current;
@@ -1679,18 +1751,18 @@ function HeroSpline({ mobile }) {
   );
 }
 
-function HomePage() {
+function HomePage({ reading }) {
   const { t, lang } = useLang();
   const isMobile = useIsMobile();
   const titleRef = useReveal();
   const subRef = useReveal();
   const cueRef = useReveal();
-  const reelRef = useReveal();
-  const featured = PROJECTS.filter((p) => p.featured);
-  const scrollRef = React.useRef(null);
-  const scroll = (dir) => {
-    const el = scrollRef.current;
-    if (el) el.scrollBy({ left: dir * 444, behavior: "smooth" });
+  const toWork = () => {
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const el = document.getElementById("work"), from = window.scrollY;
+    el.scrollIntoView({ behavior: calm ? "auto" : "smooth" });
+    // The 3D hero can stall smooth scrolling on slow devices: jump if nothing moved.
+    setTimeout(() => { if (Math.abs(window.scrollY - from) < 40) el.scrollIntoView({ behavior: "auto" }); }, 500);
   };
   const heroRef = React.useRef(null);
   const [splineActive, setSplineActive] = React.useState(true);
@@ -1705,7 +1777,7 @@ function HomePage() {
     <div className="page" style={{ paddingTop: 0 }}>
       <section ref={heroRef} className="vignette" style={{ position: "relative", height: isMobile ? "80vh" : "100vh", minHeight: 600, overflow: "hidden" }}>
         <div className="hero-stage" aria-hidden="true" style={{ background: "#000" }}>
-          {splineActive && <HeroSpline mobile={isMobile} />}
+          <HeroSpline mobile={isMobile} active={splineActive && !reading} />
           <div style={{ position: "absolute", inset: 0, background: isMobile ? "linear-gradient(to bottom, rgba(8,12,20,0.95) 0%, rgba(8,12,20,0.4) 40%, transparent 55%), linear-gradient(to top, rgba(8,12,20,1) 0%, rgba(8,12,20,1) 20%, rgba(8,12,20,0.85) 40%, transparent 65%)" : "linear-gradient(to top, rgba(8,12,20,0.85) 0%, rgba(8,12,20,0.45) 50%, rgba(8,12,20,0.2) 100%)", zIndex: 4, pointerEvents: "none" }}></div>
         </div>
         <div className="container" style={{ position: "relative", height: "100%", display: "flex", flexDirection: "column", justifyContent: "flex-end", paddingBottom: isMobile ? 110 : 96, paddingTop: 0, zIndex: 5 }}>
@@ -1713,9 +1785,15 @@ function HomePage() {
             Brent <span style={{ fontStyle: "italic", color: "var(--accent)" }}>Demulder</span>
           </h1>
           <div ref={cueRef} className="fade-up" style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginTop: 32, gap: 24, flexWrap: "wrap", transitionDelay: "240ms" }}>
+            <div>
             <p style={{ fontFamily: "var(--sans)", fontWeight: 300, fontSize: "clamp(15px, 1.4vw, 19px)", maxWidth: 460, color: "var(--ink-dim)", margin: 0, lineHeight: 1.55 }}>
               {t.hero.tagline1} <span style={{ color: "var(--ink)" }}>{t.hero.tagline2}</span> {t.hero.tagline3}
             </p>
+            <button type="button" onClick={toWork} className="btn btn-hero" style={{ marginTop: 28 }}>
+              <span>{t.hero.cta}</span>
+              <span aria-hidden="true" style={{ fontFamily: "var(--serif)", fontStyle: "italic", letterSpacing: 0 }}>↓</span>
+            </button>
+            </div>
             <div style={{ display: "flex", gap: 12, fontFamily: "var(--mono)", fontSize: 11, letterSpacing: "0.22em", textTransform: "uppercase", color: "var(--ink-dim)" }}>
               <span>Design</span><span style={{ color: "var(--ink-faint)" }}>·</span>
               <span>Film</span><span style={{ color: "var(--ink-faint)" }}>·</span>
@@ -1731,47 +1809,9 @@ function HomePage() {
           </div>
         </div>
       </section>
+      <Bookshelf reading={reading} />
       <Marquee />
       <AboutTeaser />
-      <section style={{ padding: "140px 0 100px", background: "rgba(0,0,0,0.18)", borderTop: "1px solid var(--rule)", borderBottom: "1px solid var(--rule)" }}>
-        <div className="container">
-          <div ref={reelRef} className="fade-up" style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 64, gap: 24, flexWrap: "wrap" }}>
-            <div>
-              <div className="eyebrow" style={{ marginBottom: 18 }}>
-                <span className="accent-dot" style={{ marginRight: 12 }}></span>{t.featured.eyebrow}
-              </div>
-              <h2 style={{ fontSize: "clamp(40px, 6vw, 88px)", margin: 0, lineHeight: 0.95 }}>
-                {t.featured.heading} <span style={{ fontStyle: "italic", color: "var(--accent)" }}>{t.featured.headingItalic}</span> {t.featured.heading2}
-              </h2>
-            </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-              <div style={{ display: "flex", gap: 8 }}>
-                {[[-1,"←"],[1,"→"]].map(([dir, arrow]) => (
-                  <button key={dir} onClick={() => scroll(dir)} style={{ width: 44, height: 44, borderRadius: "50%", border: "1px solid var(--rule)", background: "transparent", color: "var(--ink)", fontFamily: "var(--serif)", fontSize: 18, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", transition: "border-color 250ms, background 250ms" }}
-                    onMouseEnter={e => { e.currentTarget.style.borderColor = "var(--accent)"; e.currentTarget.style.background = "rgba(192,24,42,0.08)"; }}
-                    onMouseLeave={e => { e.currentTarget.style.borderColor = "var(--rule)"; e.currentTarget.style.background = "transparent"; }}>
-                    {arrow}
-                  </button>
-                ))}
-              </div>
-              <a href="#/work" className="btn">
-                <span>{t.featured.viewAll}</span>
-                <span style={{ fontFamily: "var(--serif)", fontStyle: "italic", textTransform: "none", letterSpacing: 0 }}>→</span>
-              </a>
-            </div>
-          </div>
-          <div style={{ position: "relative" }}>
-            <div ref={scrollRef} className="no-scrollbar" style={{ display: "flex", gap: "24px", overflowX: "auto", scrollSnapType: "x mandatory", scrollbarWidth: "none", msOverflowStyle: "none" }}>
-              {featured.map((p) => (
-                <div key={p.id} style={{ flex: `0 0 ${isMobile ? "calc(100vw - 48px)" : "480px"}`, scrollSnapAlign: "start" }}>
-                  <EdCard p={p} ratio="16/9" />
-                </div>
-              ))}
-            </div>
-            <div style={{ position: "absolute", top: 0, right: 0, bottom: 0, width: 220, background: "linear-gradient(to right, transparent, #070a10)", pointerEvents: "none", zIndex: 2 }} />
-          </div>
-        </div>
-      </section>
       <ContactTeaser />
     </div>
   );
@@ -1963,62 +2003,187 @@ function AboutPage() {
     </div>
   );
 }
-function PortfolioPage() {
+function FilterTabs({ filter, onFilter, order = FILTERS }) {
+  const { t } = useLang();
+  const count = (f) => (f === "All" ? PROJECTS : PROJECTS.filter((p) => p.category === f)).length;
+  return order.map((f) => (
+    <button key={f} onClick={() => onFilter(f)} aria-pressed={filter === f} className={`filter-tab ${filter === f ? "active" : ""}`}>
+      {CAT_TONE[f] && <span aria-hidden="true" style={{ display: "inline-block", width: 7, height: 7, borderRadius: "50%", background: TONE_COLOR[CAT_TONE[f]], marginRight: 10 }} />}
+      {t.portfolio.filters[FILTERS.indexOf(f)]}<span className="count">{String(count(f)).padStart(2, "0")}</span>
+    </button>
+  ));
+}
+
+const SHELF_ORDER = ["Web", "Brand", "Social & Motion", "Photography"];
+const SHELF = SHELF_ORDER.flatMap((c) => PROJECTS.filter((p) => p.category === c));
+
+// Homepage: every project is a book on a shelf. The 3D part lives in bookshelf.js.
+function Bookshelf({ reading }) {
+  const { t } = useLang();
+  const isMobile = useIsMobile(900);
+  const stage = React.useRef(null), section = React.useRef(null), api = React.useRef(null);
+  const [book, setBook] = useState2(null); // { p, prev, next }
+  const [hint, setHint] = useState2(null);
+  const [filter, setFilter] = useState2("All");
+  const [leaving, setLeaving] = useState2(false);
+  const [failed, setFailed] = useState2(false);
+  const shown = React.useRef(null), readingNow = React.useRef(reading);
+  const enterRef = React.useRef(null);
+  if (book) shown.current = book;
+
+  React.useEffect(() => {
+    let gone = false;
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const saved = window.__shelf;
+    const groups = SHELF_ORDER.map((c) => ({
+      label: t.portfolio.filters[FILTERS.indexOf(c)],
+      color: TONE_COLOR[CAT_TONE[c]],
+      items: SHELF.filter((p) => p.category === c).map((p) => ({ id: p.id, title: p.title, year: p.year, thumb: p.thumb, cover: `assets/projects/covers/${p.id}.webp`, soon: p.status === "Coming Soon" })),
+    }));
+    const find = (b) => b && PROJECTS.find((p) => p.id === b.id);
+    Promise.all([window.loadBookshelf(), document.fonts.load('60px "Instrument Serif"'), document.fonts.load('italic 60px "Instrument Serif"'), document.fonts.load('500 60px "Space Grotesk"')])
+      .then(([m]) => {
+        if (gone) return;
+        api.current = m.createShelf(stage.current, {
+          groups, calm, start: readingNow.current || (saved && saved.id), skipIntro: !!saved || !!readingNow.current,
+          onOpen: (p, prev, next) => { window.__shelf = { id: p && p.id }; setBook(p ? { p: find(p), prev: find(prev), next: find(next) } : null); },
+          onHover: (p) => setHint(find(p) || null),
+          // the 3D book lies open: show the readable pages on top (null = a click on the held book)
+          onEnter: (p) => { if (!p) return enterRef.current(); window.__fromShelf = true; window.location.hash = `#/project/${p.id}`; },
+          onExit: () => setLeaving(false),
+        });
+        if (readingNow.current) api.current.show(readingNow.current, placeIn(stage.current));
+      })
+      .catch((e) => { console.warn("3D shelf not available, showing the grid instead.", e); if (!gone) setFailed(true); });
+    return () => { gone = true; if (api.current) api.current.dispose(); api.current = null; };
+  }, [t]);
+
+  // Follow the reader: keep the open book in place, and close it when reading stops.
+  React.useEffect(() => {
+    const was = readingNow.current; readingNow.current = reading;
+    if (was === reading || !api.current) return;
+    if (reading) { if (!window.__shelf || window.__shelf.id !== reading || was || !leaving) api.current.show(reading, placeIn(stage.current)); setLeaving(true); }
+    else { setFilter("All"); api.current.exit(placeIn(stage.current)); }
+  }, [reading]);
+
+  React.useEffect(() => {
+    if (!book || reading) return;
+    const onKey = (e) => {
+      if (!api.current || e.altKey || e.ctrlKey || e.metaKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+      const r = section.current.getBoundingClientRect();
+      if (r.bottom < window.innerHeight * 0.4 || r.top > window.innerHeight * 0.6) return;
+      if (e.key === "Escape") api.current.open(null);
+      if (e.key === "ArrowLeft") api.current.open(book.prev.id);
+      if (e.key === "ArrowRight") api.current.open(book.next.id);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [book, reading]);
+
+  const go = (id) => api.current && api.current.open(id);
+  const onFilter = (f) => { setFilter(f); if (api.current) api.current.group(SHELF_ORDER.indexOf(f)); };
+  const enter = () => { if (!api.current) return; setLeaving(true); api.current.enter(placeIn(stage.current)); };
+  enterRef.current = () => { if (book && book.p.status !== "Coming Soon") enter(); };
+
+  if (failed) return <section id="work" className="container" style={{ paddingTop: 96, paddingBottom: isMobile ? 130 : 72 }}><WorkHeading as="h2" size="clamp(40px, 4.6vw, 68px)" /><WorkGrid /></section>;
+  const b = shown.current, soon = b && b.p.status === "Coming Soon";
+  return (
+    <section id="work" ref={section} style={{ paddingBottom: isMobile ? 90 : 0 }}>
+      <div className="shelf">
+        <div ref={stage} className="shelf-stage" />
+        <div className={`container shelf-head ${book ? "reading" : ""}`}>
+          <div><WorkHeading as="h2" size="clamp(40px, 4.6vw, 68px)" /></div>
+          <div className="shelf-tabs"><FilterTabs filter={filter} onFilter={onFilter} order={["All", ...SHELF_ORDER]} /></div>
+        </div>
+        <div className="shelf-keys">
+          {SHELF.map((p) => (
+            <button key={p.id} type="button" onClick={() => go(p.id)} onFocus={(e) => { if (api.current && e.currentTarget.matches(":focus-visible")) api.current.peek(p.id); }} onBlur={() => api.current && api.current.peek(null)}>{p.title}, {t.portfolio.filters[FILTERS.indexOf(p.category)]}</button>
+          ))}
+        </div>
+        <div className={`shelf-info ${book ? "on" : ""} ${leaving ? "leaving" : ""}`} aria-live="polite">
+          {b && (
+            <React.Fragment>
+              <div className="shelf-text">
+              <h3 className="shelf-title">{b.p.title}</h3>
+              <p className="shelf-tagline">{b.p.tagline}</p>
+              <p className="shelf-meta">{b.p.role}, {b.p.year}</p>
+              </div>
+              <div className="shelf-actions">
+                {soon ? <span style={{ fontStyle: "italic" }}>{t.card.comingSoon}</span> : <button type="button" className="btn btn-hero" onClick={enter}>{t.card.open}</button>}
+                <button type="button" className="shelf-link" onClick={() => go(null)}>{t.card.putBack}</button>
+              </div>
+              <div className="shelf-near">
+                <button type="button" aria-label={`${t.card.previous}: ${b.prev.title}`} onClick={() => go(b.prev.id)}><i aria-hidden="true">←</i><span>{b.prev.title}</span></button>
+                <button type="button" aria-label={`${t.card.next}: ${b.next.title}`} onClick={() => go(b.next.id)}><span>{b.next.title}</span><i aria-hidden="true">→</i></button>
+              </div>
+            </React.Fragment>
+          )}
+        </div>
+        {!book && (
+          <div className="container shelf-foot">
+            <span>{hint && !isMobile ? <React.Fragment><strong>{hint.title}</strong>{hint.tagline}</React.Fragment> : isMobile ? t.card.shelfHintTouch : t.card.shelfHint}</span>
+            <a href="#/work" className="shelf-link" style={{ whiteSpace: "nowrap" }}>{t.card.asGrid}</a>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+// Portfolio page: every cover facing you, on a black shelf per category.
+function WorkGrid() {
+  const { t } = useLang();
+  const [filter, setFilter] = useState2(window.__workFilter || "All");
+  const pick = (f) => { window.__workFilter = f; setFilter(f); };
+  return (
+    <React.Fragment>
+      <div style={{ display: "flex", padding: "32px 0", borderBottom: "1px solid var(--rule)", gap: "12px 36px", flexWrap: "wrap" }}>
+        <FilterTabs filter={filter} onFilter={pick} order={["All", ...SHELF_ORDER]} />
+      </div>
+      {SHELF_ORDER.filter((c) => filter === "All" || filter === c).map((c) => (
+        <section key={c} className="rack">
+          <h2>{t.portfolio.filters[FILTERS.indexOf(c)]}</h2>
+          <ul>
+            {SHELF.filter((p) => p.category === c).map((p) => {
+              const soon = p.status === "Coming Soon", inner = (
+                <React.Fragment>
+                  <span className="rack-spot"><span className="rack-book"><img src={`assets/projects/covers/${p.id}.webp`} alt="" loading="lazy" decoding="async" /></span></span>
+                  <span className="rack-label"><strong>{p.title}</strong><span>{soon ? t.card.comingSoon : p.role}</span></span>
+                </React.Fragment>
+              );
+              return <li key={p.id} className={soon ? "soon" : ""}>{soon ? inner : <a href={`#/project/${p.id}`}>{inner}</a>}</li>;
+            })}
+          </ul>
+        </section>
+      ))}
+    </React.Fragment>
+  );
+}
+
+function WorkHeading({ as: Tag, size }) {
   const { t, lang } = useLang();
-  const isMobile = useIsMobile();
-  const [filter, setFilter] = useState2(window.__returnFilter || "All");
-  const [visible, setVisible] = useState2(true);
+  return (
+    <React.Fragment>
+          <div className="eyebrow" style={{ marginBottom: 20 }}>
+            <span className="accent-dot" style={{ marginRight: 12 }}></span>{t.portfolio.eyebrow}
+          </div>
+          <Tag style={{ fontSize: size, margin: 0, lineHeight: 0.92, letterSpacing: "-0.02em" }}>
+            <span style={{ fontStyle: "italic" }}>{lang === "en" ? "Selected" : "Geselecteerd"} <span style={{ color: "var(--accent)" }}>{lang === "en" ? "work." : "werk."}</span></span>
+          </Tag>
+    </React.Fragment>
+  );
+}
+
+function PortfolioPage() {
+  const { t } = useLang();
   const headerRef = useReveal();
-  React.useEffect(() => { window.__returnFilter = null; }, []);
-  const counts = useMemo2(() => {
-    const c = { All: PROJECTS.length };
-    FILTERS.slice(1).forEach((f) => { c[f] = PROJECTS.filter((p) => p.category === f).length; });
-    return c;
-  }, []);
-  const filtered = useMemo2(() => (filter === "All" ? PROJECTS : PROJECTS.filter((p) => p.category === filter)), [filter]);
-  const handleFilter = (f) => {
-    if (f === filter) return;
-    setVisible(false);
-    setTimeout(() => { setFilter(f); setVisible(true); }, 150);
-  };
-  const cols = isMobile ? 1 : 3;
   return (
     <div className="page">
       <div className="container">
         <div ref={headerRef} className="fade-up" style={{ paddingBottom: 56, borderBottom: "1px solid var(--rule)" }}>
-          <div className="eyebrow" style={{ marginBottom: 20 }}>
-            <span className="accent-dot" style={{ marginRight: 12 }}></span>{t.portfolio.eyebrow}
-          </div>
-          <h1 style={{ fontSize: "clamp(48px, 10vw, 160px)", margin: 0, lineHeight: 0.92, letterSpacing: "-0.02em" }}>
-            <span style={{ fontStyle: "italic" }}>{lang === "en" ? "Selected" : "Geselecteerd"} <span style={{ color: "var(--accent)" }}>{lang === "en" ? "work." : "werk."}</span></span>
-          </h1>
+          <WorkHeading as="h1" size="clamp(48px, 10vw, 160px)" />
         </div>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "32px 0", borderBottom: "1px solid var(--rule)", gap: 16, flexWrap: "wrap" }}>
-          <div style={{ display: "flex", gap: isMobile ? 20 : 36, alignItems: "center", flexWrap: "wrap" }}>
-            {FILTERS.map((f, fi) => (
-              <button key={f} onClick={() => handleFilter(f)} className={`filter-tab ${filter === f ? "active" : ""}`}>
-                {t.portfolio.filters[fi]}<span className="count">{String(counts[f] || 0).padStart(2, "0")}</span>
-              </button>
-            ))}
-          </div>
-          {!isMobile && (
-            <div style={{ fontFamily: "var(--mono)", fontSize: 10, letterSpacing: "0.22em", textTransform: "uppercase", color: "var(--ink-faint)" }}>
-              {t.portfolio.showing} {String(filtered.length).padStart(2, "0")} / {String(PROJECTS.length).padStart(2, "0")}
-            </div>
-          )}
-        </div>
-        <div style={{ padding: "64px 0 32px" }}>
-          <div style={{ display: "grid", gridTemplateColumns: `repeat(${cols}, 1fr)`, gap: isMobile ? "40px 0" : "56px 32px" }}>
-            {filtered.map((p, i) => (
-              <div key={`${filter}-${p.id}`} style={visible
-                ? { animation: `filterIn 650ms cubic-bezier(0.16,1,0.3,1) ${(i % cols) * 140}ms both` }
-                : { opacity: 0, transform: "translateY(30px)", transition: "opacity 240ms ease, transform 240ms ease" }
-              }>
-                <EdCard p={p} />
-              </div>
-            ))}
-          </div>
-        </div>
+        <WorkGrid />
         <div style={{ marginTop: 40, padding: "32px 0", borderTop: "1px solid var(--rule)", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 24, flexWrap: "wrap" }}>
           <p style={{ margin: 0, fontFamily: "var(--serif)", fontSize: 22, fontStyle: "italic", color: "var(--accent)" }}>{t.portfolio.archive}</p>
           <a href="#/contact" className="btn btn-primary">{t.portfolio.archiveBtn}</a>
@@ -2159,84 +2324,6 @@ function ContactPage() {
     </div>
   );
 }
-function BackButton({ category }) {
-  const [hov, setHov] = React.useState(false);
-  return (
-    <a href="#/work" onClick={() => { if (category) window.__returnFilter = category; }} onMouseEnter={() => setHov(true)} onMouseLeave={() => setHov(false)}
-       style={{ display: "inline-flex", alignItems: "center", gap: 8, fontFamily: "var(--mono)", fontSize: 10, letterSpacing: "0.22em", textTransform: "uppercase", color: hov ? "var(--accent)" : "var(--ink-dim)", textDecoration: "none", marginBottom: 48, transition: "color 0.2s, transform 0.2s", transform: hov ? "translateX(-4px)" : "translateX(0)" }}>
-      &#8592; Back
-    </a>
-  );
-}
-
-function ProjectHeader({ p }) {
-  const tone = CAT_TONE[p.category] || "crimson";
-  const ac = TONE_COLOR[tone];
-  return (
-    <div style={{ marginBottom: 60 }}>
-      <div style={{ fontFamily: "var(--mono)", fontSize: 10, letterSpacing: "0.22em", textTransform: "uppercase", color: ac, marginBottom: 20, display: "flex", alignItems: "center", gap: 10 }}>
-        <span style={{ width: 6, height: 6, borderRadius: "50%", background: ac, display: "inline-block" }} />
-        {p.category} · {p.year}
-      </div>
-      <h1 style={{ fontFamily: "var(--serif)", fontSize: "clamp(42px, 6vw, 80px)", fontWeight: 400, fontStyle: "italic", lineHeight: 1, margin: "0 0 20px", letterSpacing: "-0.02em" }}>{p.title}</h1>
-      <p style={{ fontSize: 17, color: "var(--ink-dim)", maxWidth: 600, margin: "0 0 10px", lineHeight: 1.6 }}>{p.tagline}</p>
-      <p style={{ fontFamily: "var(--mono)", fontSize: 10, letterSpacing: "0.22em", textTransform: "uppercase", color: "var(--ink-faint)" }}>{p.role}</p>
-    </div>
-  );
-}
-
-function WebHero({ p, accentColor, borderColor }) {
-  const [hovered, setHovered] = React.useState(false);
-  const bc = borderColor || accentColor;
-  return p.href ? (
-    <a href={p.href} target="_blank" rel="noopener"
-       style={{ display: "block", position: "relative", overflow: "hidden", borderTop: `2px solid ${bc}`, textDecoration: "none" }}>
-      <img src={p.hero || p.thumb} alt={p.title} style={{ width: "100%", display: "block", objectFit: "cover", maxHeight: "72vh" }} />
-      <div style={{ position: "absolute", inset: 0, background: hovered ? "rgba(0,0,0,0.45)" : "rgba(0,0,0,0.15)", display: "flex", alignItems: "flex-end", justifyContent: "flex-end", padding: 24, transition: "background 0.3s" }}
-           onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}>
-        <span style={{ fontFamily: "var(--mono)", fontSize: 11, letterSpacing: "0.22em", textTransform: "uppercase", color: "#fff", background: "rgba(0,0,0,0.6)", backdropFilter: "blur(8px)", border: "1px solid rgba(255,255,255,0.6)", padding: "8px 16px" }}>
-          Visit site &#8599;
-        </span>
-      </div>
-    </a>
-  ) : (
-    <div style={{ borderTop: `2px solid ${bc}`, position: "relative" }}>
-      <img src={p.hero || p.thumb} alt={p.title} style={{ width: "100%", display: "block", objectFit: "cover", maxHeight: "72vh" }} />
-      <div style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.15)", pointerEvents: "none" }} />
-    </div>
-  );
-}
-
-function Carousel({ images }) {
-  const [idx, setIdx] = React.useState(0);
-  const [hovPrev, setHovPrev] = React.useState(false);
-  const [hovNext, setHovNext] = React.useState(false);
-  if (!images || images.length === 0) return null;
-  const prev = () => setIdx(i => (i - 1 + images.length) % images.length);
-  const next = () => setIdx(i => (i + 1) % images.length);
-  const arrowBtn = (hov, side) => ({ position: "absolute", [side]: 16, top: "50%", transform: "translateY(-50%)", background: hov ? "rgba(0,0,0,0.85)" : "rgba(0,0,0,0.5)", border: `1px solid ${hov ? "rgba(255,255,255,0.9)" : "rgba(255,255,255,0.25)"}`, color: hov ? "#fff" : "rgba(255,255,255,0.6)", width: 44, height: 44, cursor: "pointer", fontFamily: "var(--mono)", fontSize: 16, backdropFilter: "blur(8px)", display: "flex", alignItems: "center", justifyContent: "center", transition: "background 0.2s, border-color 0.2s, color 0.2s", transform: `translateY(-50%) scale(${hov ? 1.08 : 1})` });
-  return (
-    <div>
-      <div style={{ position: "relative", overflow: "hidden", background: "var(--bg-2)" }}>
-        <img src={images[idx]} alt="" style={{ width: "100%", display: "block", objectFit: "contain", maxHeight: "72vh" }} />
-        {images.length > 1 && (
-          <>
-            <button onClick={prev} onMouseEnter={() => setHovPrev(true)} onMouseLeave={() => setHovPrev(false)} style={arrowBtn(hovPrev, "left")}>&#8592;</button>
-            <button onClick={next} onMouseEnter={() => setHovNext(true)} onMouseLeave={() => setHovNext(false)} style={arrowBtn(hovNext, "right")}>&#8594;</button>
-            <div style={{ position: "absolute", bottom: 16, left: "50%", transform: "translateX(-50%)", display: "flex", gap: 8 }}>
-              {images.map((_, i) => (
-                <button key={i} onClick={() => setIdx(i)}
-                        style={{ width: i === idx ? 24 : 8, height: 8, border: "none", borderRadius: 4, background: i === idx ? "#fff" : "rgba(255,255,255,0.3)", cursor: "pointer", padding: 0, transition: "width 0.2s, background 0.2s" }} />
-              ))}
-            </div>
-          </>
-        )}
-      </div>
-      <div style={{ marginTop: 10, fontFamily: "var(--mono)", fontSize: 10, letterSpacing: "0.18em", textTransform: "uppercase", color: "var(--ink-faint)", textAlign: "right" }}>{idx + 1} / {images.length}</div>
-    </div>
-  );
-}
-
 function Lightbox({ images, index, onClose }) {
   const [idx, setIdx] = React.useState(index);
   const [hovPrev, setHovPrev] = React.useState(false);
@@ -2357,7 +2444,7 @@ const CASE_STUDY_DATA = {
     { heading: "Brandbook", pdfs: ["assets/projects/NEW/Brand/Gemeente Wuustwezel/Brandbook/Brandbook NIKS.pdf"] },
     { heading: "Hero Visuals", images: ["assets/projects/NEW/Brand/Gemeente Wuustwezel/Heroes/Hero - NIks (1).png","assets/projects/NEW/Brand/Gemeente Wuustwezel/Heroes/Hero - NIks (2).png","assets/projects/NEW/Brand/Gemeente Wuustwezel/Heroes/Hero - NIks (3).png","assets/projects/NEW/Brand/Gemeente Wuustwezel/Heroes/Hero - Niks (4).png"], type: "carousel" },
     { heading: "Banner", images: ["assets/projects/NEW/Brand/Gemeente Wuustwezel/Banner/Banner - niks.png"], type: "cinematic" },
-    { heading: "Animaties & Video", type: "accordion", items: [{ label: "Logo Animatie", videos: ["assets/projects/NEW/Brand/Gemeente Wuustwezel/logo animatie/Logoanimatie_1_NIKS.mp4"] }, { label: "3D Animaties", videos: ["assets/projects/NEW/Brand/Gemeente Wuustwezel/3D animatie/1ste_3D_ANIM.mp4","assets/projects/NEW/Brand/Gemeente Wuustwezel/3D animatie/3D_ANIM_Butterfly.mp4"] }, { label: "Case Video", videos: ["assets/projects/NEW/Brand/Gemeente Wuustwezel/Case video/2526_FS_Groep8_Casevideo (1).mp4"] }] },
+    { heading: "Animaties & Video", type: "accordion", items: [{ label: "Logo Animatie", videos: ["assets/projects/NEW/Brand/Gemeente Wuustwezel/logo animatie/Logoanimatie_1_NIKS.mp4"] }, { label: "3D Animaties", videos: ["assets/projects/NEW/Brand/Gemeente Wuustwezel/3D animatie/1ste_3D_ANIM.mp4","assets/projects/NEW/Brand/Gemeente Wuustwezel/3D animatie/3D_ANIM_Butterfly.mp4"] }, { label: "Case Video", videos: ["assets/projects/NEW/Brand/Gemeente Wuustwezel/Case video/casevideo-web.mp4"] }] },
     { heading: "Content Templates", body: "Drie Instagram-templates en een sociale media mockup.", images: ["assets/projects/NEW/Brand/Gemeente Wuustwezel/Content Templates/mockup template.png"], maxW: 560, pdfs: ["assets/projects/NEW/Brand/Gemeente Wuustwezel/Content Templates/InstagramPost_Template_Brent.pdf","assets/projects/NEW/Brand/Gemeente Wuustwezel/Content Templates/InstagramPost_2_Template_Brent.pdf","assets/projects/NEW/Brand/Gemeente Wuustwezel/Content Templates/Carousel_Template_Brent.pdf"], pdfH: 480 }
   ] },
   "studio-linea": { sections: [
@@ -2386,45 +2473,10 @@ const CASE_STUDY_DATA = {
     ] },
     { heading: "Flipper", body: "Voor Flipper, een vzw uit Mortsel, maakte ik logo-animaties als onderdeel van de volledige rebranding. De animaties onthullen het nieuwe logo via golvende en rimpelende waterbewegingen.", type: "accordion", items: [{ label: "Golven", videos: ["assets/projects/NEW/Brand/Flipper/Logo Animaties/Flipper-Logo-Animatie-Golven-1.mp4"] }, { label: "Rippels", videos: ["assets/projects/NEW/Brand/Flipper/Logo Animaties/Flipper-Logo-Animatie-Rippels.mp4"] }] },
     { heading: "De Schakel", body: "Voor De Schakel, een vzw die kwetsbare jongeren begeleidt via sport, maakte ik twee logo-animaties en een case reel als onderdeel van de rebranding.", type: "accordion", items: [{ label: "Logo Animatie 1", videos: ["assets/projects/NEW/Brand/De Schakel/Logo Animaties/2526_S3_Groep3_Animatie 1 Project 2.mp4"] }, { label: "Logo Animatie 2", videos: ["assets/projects/NEW/Brand/De Schakel/Logo Animaties/2526_S3_Groep3_Animatie 2 Project 2.mp4"] }, { label: "Case Reel", videos: ["assets/projects/NEW/Brand/De Schakel/Case video/2526_S3_Groep3_Reel Project 2.mp4"] }] },
-    { heading: "Gemeente Wuustwezel", body: "Voor Gemeente Wuustwezel maakte ik een logo-animatie, twee 3D-animaties en een case video als onderdeel van de volledige rebranding van de gemeentelijke communicatie.", type: "accordion", items: [{ label: "Logo Animatie", videos: ["assets/projects/NEW/Brand/Gemeente Wuustwezel/logo animatie/Logoanimatie_1_NIKS.mp4"] }, { label: "3D Animaties", videos: ["assets/projects/NEW/Brand/Gemeente Wuustwezel/3D animatie/1ste_3D_ANIM.mp4","assets/projects/NEW/Brand/Gemeente Wuustwezel/3D animatie/3D_ANIM_Butterfly.mp4"] }, { label: "Case Video", videos: ["assets/projects/NEW/Brand/Gemeente Wuustwezel/Case video/2526_FS_Groep8_Casevideo (1).mp4"] }] },
+    { heading: "Gemeente Wuustwezel", body: "Voor Gemeente Wuustwezel maakte ik een logo-animatie, twee 3D-animaties en een case video als onderdeel van de volledige rebranding van de gemeentelijke communicatie.", type: "accordion", items: [{ label: "Logo Animatie", videos: ["assets/projects/NEW/Brand/Gemeente Wuustwezel/logo animatie/Logoanimatie_1_NIKS.mp4"] }, { label: "3D Animaties", videos: ["assets/projects/NEW/Brand/Gemeente Wuustwezel/3D animatie/1ste_3D_ANIM.mp4","assets/projects/NEW/Brand/Gemeente Wuustwezel/3D animatie/3D_ANIM_Butterfly.mp4"] }, { label: "Case Video", videos: ["assets/projects/NEW/Brand/Gemeente Wuustwezel/Case video/casevideo-web.mp4"] }] },
     { heading: "JUNE20", body: "Voor het creatieve bureau JUNE20 maakte ik een motion vacature voor een nieuwe brand designer, vier animaties die de sfeer en cultuur van het bureau tot leven brengen.", type: "accordion", items: [{ label: "Animaties", videos: ["assets/projects/NEW/Web/JUNE20/Motion Vacature/BDA_ANIM_1.mp4","assets/projects/NEW/Web/JUNE20/Motion Vacature/BDA_ANIM_2.mp4","assets/projects/NEW/Web/JUNE20/Motion Vacature/BDA_ANIM_3.mp4","assets/projects/NEW/Web/JUNE20/Motion Vacature/Vacature_BD_4x5.mp4"] }] }
   ] }
 };
-function HeroVideo({ src }) {
-  const [playing, setPlaying] = React.useState(false);
-  const [hov, setHov] = React.useState(false);
-  const ref = React.useRef(null);
-  const play = () => { setPlaying(true); ref.current && ref.current.play(); };
-  return (
-    <div style={{ aspectRatio: "21/9", overflow: "hidden", marginBottom: 32, position: "relative", cursor: playing ? "default" : "pointer" }}
-         onClick={!playing ? play : undefined}
-         onMouseEnter={() => !playing && setHov(true)}
-         onMouseLeave={() => setHov(false)}>
-      <video ref={ref} src={src} muted loop playsInline style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
-      {!playing && (
-        <div style={{ position: "absolute", inset: 0, background: hov ? "rgba(0,0,0,0.45)" : "rgba(0,0,0,0.25)", transition: "background 0.2s", display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <div style={{ width: 72, height: 72, borderRadius: "50%", border: `2px solid ${hov ? "#fff" : "rgba(255,255,255,0.7)"}`, display: "flex", alignItems: "center", justifyContent: "center", transition: "border-color 0.2s, transform 0.2s", transform: hov ? "scale(1.08)" : "scale(1)" }}>
-            <div style={{ borderLeft: "24px solid #fff", borderTop: "14px solid transparent", borderBottom: "14px solid transparent", marginLeft: 8 }} />
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-function VideoThumb({ src, onClick }) {
-  const [hov, setHov] = React.useState(false);
-  return (
-    <div onClick={onClick} onMouseEnter={() => setHov(true)} onMouseLeave={() => setHov(false)}
-         style={{ position: "relative", cursor: "pointer", flex: "1 1 0", minWidth: 0, borderRadius: 4, overflow: "hidden" }}>
-      <video src={src} muted playsInline preload="metadata" style={{ width: "100%", display: "block", pointerEvents: "none" }} />
-      <div style={{ position: "absolute", inset: 0, background: hov ? "rgba(0,0,0,0.45)" : "rgba(0,0,0,0.25)", transition: "background 0.2s", display: "flex", alignItems: "center", justifyContent: "center" }}>
-        <div style={{ width: 48, height: 48, borderRadius: "50%", border: "2px solid rgba(255,255,255,0.8)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <div style={{ borderLeft: "16px solid #fff", borderTop: "9px solid transparent", borderBottom: "9px solid transparent", marginLeft: 5 }} />
-        </div>
-      </div>
-    </div>
-  );
-}
 function VideoLightbox({ src, onClose }) {
   React.useEffect(() => {
     const h = e => { if (e.key === "Escape") onClose(); };
@@ -2432,7 +2484,7 @@ function VideoLightbox({ src, onClose }) {
     return () => window.removeEventListener("keydown", h);
   }, [onClose]);
   return (
-    <div onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.92)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000, padding: "48px 20px 20px" }}>
+    <div onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.92)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 9000, padding: "48px 20px 20px" }}>
       <div onClick={e => e.stopPropagation()} style={{ position: "relative", cursor: "default", display: "flex", alignItems: "center", justifyContent: "center" }}>
         <video src={src} controls autoPlay loop playsInline style={{ display: "block", maxWidth: "min(90vw, 960px)", maxHeight: "calc(90vh - 60px)", width: "auto", height: "auto", cursor: "default" }} />
         <button onClick={onClose} style={{ position: "absolute", top: -36, right: 0, background: "none", border: "none", color: "#fff", fontSize: 24, cursor: "pointer", lineHeight: 1 }}>×</button>
@@ -2440,320 +2492,307 @@ function VideoLightbox({ src, onClose }) {
     </div>
   );
 }
-function CaseAccordionItem({ item, accentColor }) {
-  const [open, setOpen] = React.useState(false);
-  const [vl, setVl] = React.useState(null);
-  const [hovVid, setHovVid] = React.useState(-1);
-  const imgs = item.images ? item.images.map(src => encodeURI(src)) : [];
-  const vids = item.videos ? item.videos.map(src => encodeURI(src)) : [];
+/* Reading a project: the book lies open and you turn its pages. */
+const mediaOf = (src) => { const m = (window.BOOK_MEDIA || {})[src]; if (src.startsWith("assets/projects/mockups/")) return { file: src, ar: 1.38 }; return m ? { file: m[0], ar: m[1] / m[2] } : { file: encodeURI(src), ar: 1.4 }; };
+const readable = SHELF.filter((p) => p.status !== "Coming Soon");
+// Split a list into even groups of at most `max`.
+const evenly = (list, max) => { const n = Math.ceil(list.length / max), out = []; for (let i = 0; i < n; i++) out.push(list.slice(Math.round((i * list.length) / n), Math.round(((i + 1) * list.length) / n))); return out; };
+
+// Where the open book sits on the screen. The 3D book lands in the same place.
+function bookPlace() {
+  const vw = document.documentElement.clientWidth, vh = window.innerHeight, single = vw <= 900 || vw < vh * 1.1;
+  const free = vh - (single ? 14 + 84 : 34 + 92);
+  const h = Math.round(single ? Math.min(free, 1000) : Math.min(free, (vw - 80) / 1.4, 900));
+  const w = Math.round(single ? Math.min(vw - 24, h * 0.72) : h * 0.69);
+  return { single, w, h, cx: vw / 2, cy: (single ? 14 : 34) + free / 2 };
+}
+// The same place, measured from the top left of the shelf.
+const placeIn = (el) => { const p = bookPlace(), r = el.getBoundingClientRect(); return { ...p, cx: p.cx - r.left, cy: p.cy - r.top }; };
+
+// Mockup photos (tools/mockups) that open each book, one per spread.
+const MOCKUPS = {
+  eindproject: ["eindproject"], uptx: ["uptx"], feline: ["feline"], "francais-web": ["francais-web"], "studio-linea": ["studio-linea"], "gedeon-richter": ["gedeon-richter"], curendis: ["curendis"], "june20-web": ["june20-web"],
+  wuustwezel: ["wuustwezel-cards", "wuustwezel-posters"], "studio-linea-brand": ["studio-linea-cards", "studio-linea-posters"], "francais-brand": ["francais-cards", "francais-posters"], flipper: ["flipper-cards", "flipper-posters"], "de-schakel": ["de-schakel-cards", "de-schakel-posters"], oscare: ["oscare-posters", "oscare-phones"],
+  stromer: ["stromer"], "thomas-more": ["thomas-more"], "june20-social": ["june20-social"], "school-motion": ["school-motion"],
+};
+// Work made for Instagram: [part of the file path, account name, colour]
+const ACCOUNTS = [[/Coca/i, "cocacola", "#e4002b"], [/Stromer/i, "stromer", "#d8262c"], [/Thomas|THMO/i, "thomasmore", "#f04e23"], [/Oscare/i, "oscare", "#e33a1c"], [/JUNE20|BDA_ANIM|Vacature_BD/i, "june20", "#ee2b14"]];
+const accountOf = (src) => ACCOUNTS.find(([m]) => m.test(src));
+
+// Turn a project and its story into a list of pages. Even pages are on the left.
+function bookPages(p) {
+  const home = p.id === "francais-brand" ? "francais-web" : p.id === "studio-linea-brand" ? "studio-linea" : p.id;
+  const main = PROJECTS.find((q) => q.id === home), pages = [{ kind: "end" }, { kind: "title" }];
+  const shots = (MOCKUPS[p.id] || []).map((m) => `assets/projects/mockups/${m}.webp`), site = p.category === "Web" && main.hero;
+  if (!shots.length && main.hero) shots.push(main.hero);
+  shots.forEach((src) => pages.push({ kind: "half", src, big: site || src, side: 0 }, { kind: "half", src, big: site || src, side: 1, href: main.href }));
+  const story = ((CASE_STUDY_DATA[home] || {}).sections || []).slice();
+  if (home === "francais-web") story.push({ heading: "Tweede Website Versies", images: PROJECTS.find((q) => q.id === "francais-brand").images });
+  let text = null;
+  const say = (s) => { const size = (s.body || "").length; if (!text || text.size + size > 620) { text = { kind: "text", blocks: [], size: 0 }; pages.push(text); } text.blocks.push(s); text.size += size; };
+  const show = (page) => { text = null; pages.push({ kind: "media", ...page }); };
+  const img = (src) => ({ src, type: "img" }), vid = (src, cap) => ({ src, cap, type: "vid" });
+  for (const s of story) {
+    let head = { h: s.heading, b: s.body };
+    const put = (page) => { show({ ...head, ...page }); head = { more: s.heading }; };
+    if (s.items) {
+      let clips = [];
+      const social = [...s.items.flatMap((i) => [...(i.images || []), ...(i.videos || [])])].every(accountOf);
+      const flush = () => { if (social && clips.length) put({ items: clips, frame: "phone" }); else evenly(clips, 4).forEach((items) => put({ items })); clips = []; };
+      for (const it of s.items) {
+        if (it.images && it.images.length) { flush(); if (social) put({ sub: it.label, items: it.images.map(img), frame: "phone" }); else evenly(it.images.map(img), 9).forEach((items) => put({ sub: it.label, items })); }
+        (it.videos || []).forEach((v, i) => clips.push(vid(v, i && !social ? "" : it.label)));
+      }
+      flush(); continue;
+    }
+    const pics = (s.images || []).map(img), clips = (s.videos || []).map((v) => vid(v));
+    if (!pics.length && !clips.length && !s.pdfs) { say(s); continue; }
+    const onSite = (main.category === "Web" || /Hero Visuals|Banner/.test(s.heading || "")) && !/icon-grid|stage/.test(s.type) && s.heading !== "Grafieken" && !(s.type === "carousel" && main.category === "Web");
+    if (pics.length && onSite && home !== "oscare") { const strip = /Footer|Banner/.test(s.heading || ""); evenly(pics, strip ? 3 : 2).forEach((items) => put({ items, frame: strip ? "window" : "laptop" })); }
+    else if (pics.length) { const wide = pics.every((i) => mediaOf(i.src).ar > 1.3); evenly(pics, s.type === "icon-grid" ? 9 : wide ? 3 : 4).forEach((items) => put({ items, plain: s.type === "icon-grid" || s.type === "stage", bg: s.bg })); }
+    if (clips.length) evenly(clips, 4).forEach((items) => put({ items }));
+    for (const pdf of s.pdfs || []) {
+      const sheets = Object.keys(window.BOOK_MEDIA || {}).filter((k) => k.startsWith(pdf + "#")).sort((a, b) => a.split("#").pop() - b.split("#").pop()).map((src) => ({ src, type: "pdf", pdf }));
+      if (sheets.length) evenly(sheets, mediaOf(sheets[0].src).ar > 1.2 ? 4 : 6).forEach((items) => put({ items, pdf })); else put({ items: [], pdf });
+    }
+  }
+  if (p.heroVideo) pages.push({ kind: "media", items: [vid(p.heroVideo)] });
+  if (p.category === "Photography") (p.images || []).forEach((src) => pages.push({ kind: "photo", src }));
+  if (pages.length % 2 === 0) pages.push({ kind: "next" }, { kind: "end" }); else pages.push({ kind: "next" });
+  return pages;
+}
+
+// Largest size at which all pictures fit on the page, in rows of equal height.
+function rowHeight(shapes, W, H, gap, caption = 0) {
+  let lo = 10, hi = H;
+  for (let i = 0; i < 22; i++) {
+    const h = (lo + hi) / 2; let rows = 1, x = 0, ok = true;
+    for (const a of shapes) { const w = a * h; if (w > W) ok = false; if (x && x + gap + w > W) { rows++; x = 0; } x += (x ? gap : 0) + w; }
+    if (ok && rows * (h + caption) + (rows - 1) * gap <= H) lo = h; else hi = h;
+  }
+  return Math.floor(lo - 0.5);
+}
+
+const IG_ICON = (d) => <svg viewBox="0 0 24 24" aria-hidden="true">{d.split("|").map((x, i) => <path key={i} d={x} />)}</svg>;
+const IG = {
+  heart: IG_ICON("M12 20.5C5 15.6 2.5 12.3 2.5 8.8 2.5 6 4.6 4 7.1 4c2 0 3.7 1 4.9 3 1.2-2 2.9-3 4.9-3 2.5 0 4.6 2 4.6 4.8 0 3.5-2.5 6.800-9.500 11.700z"), talk: IG_ICON("M20.700 17.200A9.500 9.500 0 1 0 17.200 20.700L21.500 21.500z"), send: IG_ICON("M21.500 3 2.500 9.500l8 3.500 3.500 8z|M21.500 3 10.500 13"), save: IG_ICON("M5 3.500h14v17.500l-7-6-7 6z"), back: IG_ICON("M15 4 7 12l8 8"),
+  home: IG_ICON("M4 10.500 12 3.500l8 7V20.500H4z"), find: IG_ICON("M17.500 10.500a7 7 0 1 1-14 0a7 7 0 1 1 14 0|m16 16 5 5"), plus: IG_ICON("M8 3.500h8a4.500 4.500 0 0 1 4.500 4.500v8a4.500 4.500 0 0 1-4.500 4.500H8A4.500 4.500 0 0 1 3.500 16V8A4.500 4.500 0 0 1 8 3.500z|M12 8v8M8 12h8"), reel: IG_ICON("M8 3.500h8a4.500 4.500 0 0 1 4.500 4.500v8a4.500 4.500 0 0 1-4.500 4.500H8A4.500 4.500 0 0 1 3.500 16V8A4.500 4.500 0 0 1 8 3.500z|M10 9v6.500l5.500-3.200z"), me: IG_ICON("M20.500 12a8.500 8.500 0 1 1-17 0a8.500 8.500 0 1 1 17 0"),
+};
+// One phone with Instagram on it; the small pictures next to it choose which post you see.
+function PhoneSet({ items, W, H, gap, zoom, play }) {
+  const { t } = useLang(), c = t.book, [at, setAt] = useState2(0), it = items[at], m = mediaOf(it.src), [, name, color] = accountOf(it.src), story = m.ar < 0.7, next = items[(at + 1) % items.length];
+  const many = items.length > 1, pw = Math.floor(Math.min(W * (many ? 0.58 : 0.7), H * 0.4528)), ph = pw / 0.4528, side = Math.min(W - pw - gap * 1.6, pw);
+  let cols = 2; const cell = () => (side - 6 * (cols - 1)) / cols; while (Math.ceil(items.length / cols) * (cell() + 6) > ph) cols++;
+  const who = <span className="ig-who"><span className="ig-ava" style={{ background: color }}>{name[0].toUpperCase()}</span><span><b>{name}</b><small>{c.sponsored}</small></span><em aria-hidden="true">···</em></span>;
+  const status = <React.Fragment><span className="ig-isle" /><span className="ig-status"><span>9:41</span><i /></span></React.Fragment>;
+  const pics = items.filter((i) => i.type === "img").map((i) => i.src);
   return (
-    <div style={{ borderTop: "1px solid var(--rule)" }}>
-      <div onClick={() => setOpen(o => !o)} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 0", cursor: "pointer", userSelect: "none" }}>
-        <span style={{ fontFamily: "var(--mono)", fontSize: 10, letterSpacing: "0.2em", textTransform: "uppercase", color: open ? accentColor : "var(--ink-dim)" }}>{item.label}</span>
-        <span style={{ fontFamily: "var(--mono)", fontSize: 18, color: accentColor, lineHeight: 1 }}>{open ? "−" : "+"}</span>
+    <div className="phone-set" style={{ gap: gap * 1.6 }}>
+      <button type="button" className="phone" style={{ width: pw, padding: pw * 0.022, borderRadius: pw * 0.15 }} aria-label={it.type === "vid" ? `${c.play} ${it.cap || ""}` : c.zoom} onClick={() => (it.type === "vid" ? play(it.src) : zoom(it.src, pics))}>
+        {story
+          ? <span className="ig story" style={{ borderRadius: pw * 0.13 }}><span className="ig-in">{status}</span><span className="ig-story"><img decoding="async" src={m.file} alt="" /><span className="ig-bars" />{who}</span><span className="ig-reply"><span />{IG.heart}{IG.send}</span></span>
+          : <span className="ig" style={{ borderRadius: pw * 0.13 }}><span className="ig-in">{status}<span className="ig-top">{IG.back}{c.posts}</span>{who}<img decoding="async" className="ig-pic" src={m.file} alt="" /><span className="ig-acts">{IG.heart}{IG.talk}{IG.send}{many && items.length < 6 && <span className="ig-dots">{items.map((x, i) => <u key={i} className={i === at ? "on" : ""} />)}</span>}{IG.save}</span>{who}<img decoding="async" className="ig-pic" src={mediaOf(next.src).file} alt="" /></span><span className="ig-nav">{IG.home}{IG.find}{IG.plus}{IG.reel}{IG.me}</span></span>}
+        {it.type === "vid" && <PlayMark />}
+      </button>
+      {many && <div className="phone-picks" style={{ width: side, gridTemplateColumns: `repeat(${cols}, 1fr)` }}>{items.map((x, i) => <button type="button" key={x.src} aria-pressed={i === at} aria-label={`${x.cap || c.posts} ${i + 1}`} title={x.cap} onClick={() => setAt(i)}><img decoding="async" src={mediaOf(x.src).file} alt="" /></button>)}</div>}
+    </div>
+  );
+}
+// A website on a laptop. Long pages scroll by themselves while you point at them.
+function Laptop({ src, width, onClick, label }) {
+  const full = mediaOf(`${src}#full`), long = !!(window.BOOK_MEDIA || {})[`${src}#full`], m = long ? full : mediaOf(src);
+  return (
+    <button type="button" className="lap" aria-label={label} style={{ width, fontSize: width / 100 }} onClick={onClick}>
+      <span className="lap-lid"><span className="lap-screen"><span className="lap-bar"><i /><i /><i /></span><span className="lap-view"><img decoding="async" className={long ? "long" : ""} src={m.file} alt="" style={{ "--secs": `${Math.min(14, Math.max(2, 3.2 / m.ar))}s` }} /></span></span></span><span className="lap-base" />
+    </button>
+  );
+}
+
+const PlayMark = () => <span className="play" aria-hidden="true" />;
+
+const BookPage = React.memo(function BookPage({ page, n, p, pages, W, H, tone, goTo, onNext, next, zoom, play }) {
+  const { t } = useLang(), c = t.book, pad = Math.round(W * 0.09), inner = W - pad * 2;
+  const fs = Math.max(W < 480 && H > 560 ? 15 : 12.5, Math.min(17, H * 0.0222));
+  const folio = <span className="folio">{n}</span>;
+  if (page.kind === "end") return <div className="page-in endpaper" style={{ background: tone }}><i>Bd</i></div>;
+  if (page.kind === "photo") {
+    const m = mediaOf(page.src), full = m.ar < 0.9;
+    return <div className="page-in" style={{ fontSize: fs }}><button type="button" className={full ? "photo-full" : "photo-wide"} aria-label={c.zoom} onClick={() => zoom(page.src)}><img decoding="async" src={m.file} alt="" /></button>{!full && folio}</div>;
+  }
+  if (page.kind === "half") {
+    const m = mediaOf(page.src), ih = Math.min(H, (W * 2) / m.ar);
+    return (
+      <div className="page-in" style={{ fontSize: fs }}>
+        <button type="button" className="half" aria-label={c.zoom} onClick={() => zoom(page.big || page.src)} style={{ height: ih, top: (H - ih) / 2 }}><img decoding="async" src={m.file} alt="" style={{ width: W * 2, left: page.side ? -W : 0 }} /></button>
+        {page.whole && page.href && <a className="paper-link" style={{ position: "absolute", left: pad, bottom: pad }} href={page.href} target="_blank" rel="noopener">{c.visit}</a>}
+        {folio}
       </div>
-      {open && (
-        <div style={{ paddingBottom: 24 }}>
-          {imgs.length > 0 && <Carousel images={imgs} />}
-          {vids.length > 0 && (
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: imgs.length > 0 ? 16 : 0 }}>
-              {vids.map((src, i) => (
-                <div key={i} style={{ position: "relative", flex: "0 0 auto", cursor: "pointer" }}
-                     onMouseEnter={() => setHovVid(i)} onMouseLeave={() => setHovVid(-1)}
-                     onClick={() => setVl(src)}>
-                  <video src={src} muted loop playsInline style={{ maxWidth: 280, maxHeight: 320, height: "auto", display: "block", pointerEvents: "none" }} />
-                  <div style={{ position: "absolute", inset: 0, background: hovVid === i ? "rgba(0,0,0,0.45)" : "rgba(0,0,0,0.18)", transition: "background 0.2s", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                    <div style={{ width: 44, height: 44, borderRadius: "50%", border: "2px solid rgba(255,255,255,0.8)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                      <div style={{ borderLeft: "16px solid #fff", borderTop: "10px solid transparent", borderBottom: "10px solid transparent", marginLeft: 4 }} />
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
+    );
+  }
+  if (page.kind === "wide") {
+    const m = mediaOf(page.src);
+    return <div className="page-in" style={{ fontSize: fs, padding: pad, display: "flex", flexDirection: "column", justifyContent: "center", gap: 24 }}><button type="button" className="pic" aria-label={c.zoom} onClick={() => zoom(page.big || page.src)}><img decoding="async" src={m.file} alt="" style={{ width: "100%", display: "block" }} /></button>{page.href && <a className="paper-link" href={page.href} target="_blank" rel="noopener">{c.visit}</a>}{folio}</div>;
+  }
+  if (page.kind === "title") {
+    const chapters = pages.map((q, i) => ({ i, name: q.kind === "text" ? q.blocks.map((b) => b.heading).filter(Boolean).join(", ") : q.h })).filter((q) => q.name).slice(0, 8);
+    const link = (PROJECTS.find((q) => q.id === (p.id === "studio-linea-brand" ? "studio-linea" : p.id === "francais-brand" ? "francais-web" : p.id)) || p).href;
+    return (
+      <div className="page-in title-page" style={{ fontSize: fs, padding: pad }}>
+        <h2 style={{ fontSize: Math.min(W * 0.17, H * 0.115, (inner * 2.1) / Math.max(...p.title.split(" ").map((w) => w.length))) }}>{p.title}</h2>
+        <p className="lead">{p.tagline}</p>
+        <p className="soft">{p.role}<br />{t.portfolio.filters[FILTERS.indexOf(p.category)]}, {p.year}</p>
+        {link && <a className="paper-btn" href={link} target="_blank" rel="noopener">{c.visit}</a>}
+        {chapters.length > 1 && (
+          <ol className="contents" aria-label={c.contents}>
+            {chapters.map((q) => <li key={q.i}><button type="button" onClick={() => goTo(q.i)}><span>{q.name}</span><span>{q.i}</span></button></li>)}
+          </ol>
+        )}
+      </div>
+    );
+  }
+  if (page.kind === "text") return (
+    <div className="page-in" style={{ fontSize: fs, padding: pad }}>
+      {page.blocks.map((b, i) => <div key={i} className="para">{b.heading && <h3 style={{ color: tone }}>{b.heading}</h3>}<p>{b.body}</p></div>)}
+      {folio}
+    </div>
+  );
+  if (page.kind === "next") return (
+    <div className="page-in next-page" style={{ fontSize: fs, padding: pad }}>
+      <button type="button" onClick={onNext}>
+        <span className="soft">{c.nextUp}</span>
+        <img decoding="async" src={`assets/projects/covers/${next.id}.webp`} alt="" style={{ height: H * 0.5 }} />
+        <span className="next-title">{next.title}</span>
+      </button>
+    </div>
+  );
+  // media: pictures, videos and PDF pages, as large as the page allows
+  const lines = page.b ? Math.ceil(page.b.length / (inner / (fs * 0.5))) + 0.6 : 0;
+  const top = (page.h ? fs * 2.7 : 0) + (page.sub || page.more ? fs * 2.1 : 0) + lines * fs * 1.6, caps = page.items.some((i) => i.cap) ? fs * 1.9 : 0, foot = page.pdf ? fs * 3 : 0;
+  const shapes = page.items.map((i) => Math.max(0.5, mediaOf(i.src).ar)), gap = Math.round(fs * 0.7);
+  const rh = rowHeight(shapes, inner, H - pad * 2 - top - foot - fs * 1.4, gap, caps);
+  const pics = page.items.filter((i) => i.type === "img").map((i) => i.src), room = H - pad * 2 - top - fs * 1.4;
+  const framed = page.frame === "phone" ? <PhoneSet items={page.items} W={inner} H={room} gap={gap} zoom={zoom} play={play} />
+    : page.frame === "laptop" ? page.items.map((i) => <Laptop key={i.src} src={i.src} label={c.zoom} width={Math.floor(Math.min(inner, ((room - gap * 2 * (page.items.length - 1)) / page.items.length) / 0.625))} onClick={() => zoom(i.src, pics)} />)
+    : page.frame === "window" ? page.items.map((i) => { const a = mediaOf(i.src).ar, w = Math.floor(Math.min(inner, ((room - gap * page.items.length * 3) / page.items.length) * Math.max(a, 1))); return <button key={i.src} type="button" className="win" aria-label={c.zoom} style={{ width: w }} onClick={() => zoom(i.src, pics)}><span className="lap-bar" style={{ fontSize: w / 100 }}><i /><i /><i /></span><img decoding="async" src={mediaOf(i.src).file} alt="" /></button>; }) : null;
+  return (
+    <div className="page-in" style={{ fontSize: fs, padding: pad, display: "flex", flexDirection: "column" }}>
+      {page.h && <h3 style={{ color: tone }}>{page.h}</h3>}
+      {page.b && <p style={{ marginBottom: "1em" }}>{page.b}</p>}
+      {(page.sub || page.more) && <p className="soft" style={{ marginBottom: ".6em" }}>{page.sub || page.more}</p>}
+      <div className="tiles" style={{ gap: page.frame === "laptop" ? gap * 2 : page.frame === "window" ? gap * 1.6 : gap, paddingBottom: fs * 1.4 }}>
+        {framed || page.items.map((it, i) => (
+          <figure key={it.src} style={{ width: Math.floor(shapes[i] * rh) }}>
+            {it.type === "pdf"
+              ? <a className="pic" href={encodeURI(it.pdf)} target="_blank" rel="noopener" aria-label={c.pdf} style={{ height: rh }}><img decoding="async" src={mediaOf(it.src).file} alt="" /></a>
+              : <button type="button" className={`pic ${page.plain ? "plain" : ""}`} aria-label={it.type === "vid" ? `${c.play} ${it.cap || ""}` : c.zoom} style={{ height: rh, background: page.bg }} onClick={() => (it.type === "vid" ? play(it.src) : zoom(it.src, pics))}><img decoding="async" src={mediaOf(it.src).file} alt="" />{it.type === "vid" && <PlayMark />}</button>}
+            {caps > 0 && <figcaption>{it.cap || "\u00a0"}</figcaption>}
+          </figure>
+        ))}
+      </div>
+      {page.pdf && <a className="paper-link" style={{ alignSelf: "flex-start", marginBottom: fs }} href={encodeURI(page.pdf)} target="_blank" rel="noopener">{c.pdf}</a>}
+      {folio}
+    </div>
+  );
+});
+
+function OpenBook({ id, place, ready, onClose, onBook }) {
+  const { t } = useLang(), c = t.book, p = PROJECTS.find((q) => q.id === id), { single, w, h } = place;
+  const all = useMemo2(() => bookPages(p), [p]);
+  // On a phone there is one page at a time, so a spread becomes one picture and the endpapers go.
+  const pages = useMemo2(() => all.map((q, i) => ({ ...q, n: i })).filter((q) => !single || (q.kind !== "end" && !(q.kind === "half" && !q.side))).map((q) => (single && q.kind === "half" ? { ...q, kind: "wide" } : q)), [all, single]);
+  const last = single ? pages.length - 1 : pages.length / 2 - 1;
+  const [at, setAt] = useState2(0), [open, setOpen] = useState2(ready), [moved, setMoved] = useState2(false);
+  const [lb, setLb] = useState2(null), [vl, setVl] = useState2(null);
+  const swipe = React.useRef(null), swiped = React.useRef(false);
+  const tone = TONE_COLOR[CAT_TONE[p.category]], k = readable.indexOf(p), next = readable[(k + 1) % readable.length], prev = readable[(k - 1 + readable.length) % readable.length];
+  React.useEffect(() => { if (open) return; const a = setTimeout(() => setOpen(true), 380); return () => clearTimeout(a); }, []);
+  const before = React.useRef(single);
+  React.useEffect(() => { if (before.current === single) return; before.current = single; setAt(0); }, [single]);
+  const turn = (d) => { setMoved(true); setAt((v) => Math.max(0, Math.min(last, v + d))); };
+  const goTo = (n) => { setMoved(true); setAt(single ? Math.max(0, pages.findIndex((q) => q.n >= n)) : Math.floor(n / 2)); };
+  const busy = lb || vl;
+  React.useEffect(() => {
+    const onKey = (e) => {
+      if (busy || e.altKey || e.ctrlKey || e.metaKey) return;
+      if (e.key === "Escape") onClose();
+      if (e.key === "ArrowRight" || e.key === "PageDown") { e.preventDefault(); turn(1); }
+      if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); turn(-1); }
+      if (/^(ArrowUp|ArrowDown|Home|End)$/.test(e.key) || (e.key === " " && !e.target.closest("button, a"))) e.preventDefault();
+    };
+    window.addEventListener("keydown", onKey); return () => window.removeEventListener("keydown", onKey);
+  }, [busy, last]);
+  const zoom = (src, list) => setLb({ images: list || [src], index: list ? list.indexOf(src) : 0 });
+  const now = React.useRef({}); now.current = { goTo, zoom, onNext: () => onBook(next.id), play: (src) => setVl(encodeURI(src)) };
+  const acts = useMemo2(() => Object.fromEntries(["goTo", "zoom", "onNext", "play"].map((k) => [k, (...a) => now.current[k](...a)])), []);
+  const paint = (page) => page && <BookPage page={page} n={page.n} p={p} pages={all} W={w} H={h} tone={tone} next={next} {...acts} />;
+  const leaves = [];
+  for (let i = 0; i < (single ? pages.length : pages.length / 2); i++) {
+    if (Math.abs(i - at) > 2) continue;
+    const over = i < at, front = single ? pages[i] : pages[i * 2 + 1], back = single ? null : pages[i * 2 + 2];
+    leaves.push(
+      <div key={i} className={`leaf ${over ? "over" : ""} ${moved ? "moved" : ""}`} style={{ zIndex: over ? i + 1 : pages.length - i }}>
+        <div className="face front" inert={i === at ? undefined : ""}>{paint(front)}</div>
+        <div className="face back" inert={!single && i === at - 1 ? undefined : ""}>{paint(back)}</div>
+      </div>
+    );
+  }
+  const shown = single ? `${at + 1} / ${pages.length}` : `${Math.max(1, at * 2)}${at ? `–${at * 2 + 1}` : ""} / ${pages.length - 1}`;
+  const onTap = (e) => { if (swiped.current) { swiped.current = false; return; } if (e.target.closest("a, button")) return; const r = e.currentTarget.getBoundingClientRect(); turn(!single && e.clientX < place.cx ? -1 : single && e.clientX < r.left + r.width * 0.3 ? -1 : 1); };
+  return (
+    <React.Fragment>
+      <div className={`tome ${single ? "single" : ""} ${open ? "open" : "shut"} ${ready ? "ready" : ""}`} style={{ width: single ? w : w * 2, height: h, left: place.cx - (single ? w / 2 : w), top: place.cy - h / 2, "--tone": tone }}
+        onClick={onTap}
+        onPointerDown={(e) => { swipe.current = e.clientX; swiped.current = false; }}
+        onPointerUp={(e) => { const d = e.clientX - (swipe.current ?? e.clientX); swipe.current = null; if (Math.abs(d) > 45) { swiped.current = true; turn(d < 0 ? 1 : -1); } }}
+        onDragStart={(e) => e.preventDefault()}>
+        <div className="tome-board" />
+        {!single && <div className="tome-left"><div className="face front" inert={at === 0 ? undefined : ""}>{paint(pages[0])}</div></div>}
+        <div className="tome-leaves">{leaves}</div>
+        <div className="tome-cover"><img src={`assets/projects/covers/${p.id}.webp`} alt="" /><span style={{ background: tone }} /></div>
+      </div>
+      <div className="reader-bar">
+        <button type="button" className="shelf-link reader-close" onClick={onClose}>{c.close}</button>
+        <div className="reader-turn">
+          <button type="button" className="round" aria-label={c.prevPage} disabled={at === 0} onClick={() => turn(-1)}>←</button>
+          <span aria-live="polite">{shown}</span>
+          <button type="button" className="round" aria-label={c.nextPage} disabled={at === last} onClick={() => turn(1)}>→</button>
         </div>
-      )}
-      {vl && <VideoLightbox src={vl} onClose={() => setVl(null)} />}
-    </div>
-  );
-}
-function CaseThumb({ src, onClick }) {
-  const [hov, setHov] = React.useState(false);
-  return (
-    <div onClick={onClick} onMouseEnter={() => setHov(true)} onMouseLeave={() => setHov(false)}
-         style={{ position: "relative", cursor: "pointer", overflow: "hidden", height: 220, flex: "0 0 auto", border: "1px solid var(--rule)" }}>
-      <img src={src} alt="" style={{ height: "100%", width: "auto", display: "block" }} />
-      <div style={{ position: "absolute", inset: 0, background: hov ? "rgba(0,0,0,0.35)" : "rgba(0,0,0,0)", transition: "background 0.2s", display: "flex", alignItems: "center", justifyContent: "center" }}>
-        {hov && <span style={{ color: "#fff", border: "1px solid rgba(255,255,255,0.7)", width: 36, height: 36, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20 }}>+</span>}
+        <div className="reader-books">
+          <button type="button" className="shelf-link" title={prev.title} onClick={() => onBook(prev.id)}>{c.prevBook}</button>
+          <button type="button" className="shelf-link" title={next.title} onClick={() => onBook(next.id)}>{c.nextBook}</button>
+        </div>
       </div>
-    </div>
-  );
-}
-function CaseStudy({ p, accentColor }) {
-  const data = CASE_STUDY_DATA[p.id]; if (!data) return null; const sections = data.sections || [];
-  const [lb, setLb] = React.useState(null);
-  const [vl, setVl] = React.useState(null);
-  const [hovIdx, setHovIdx] = React.useState(-1);
-  const isMobile = useIsMobile();
-  return (
-    <div style={{ marginTop: 80, borderTop: "1px solid var(--rule)", paddingTop: 80 }}>
-      {sections.map((s, i) => {
-        const imgs = s.images ? s.images.map(src => encodeURI(src)) : [];
-        return (
-          <div key={i} style={{ marginBottom: 72, borderTop: i > 0 ? "1px solid var(--rule)" : "none", paddingTop: i > 0 ? 64 : 0 }}>
-            {(s.heading || s.body) && (
-              <div style={{ maxWidth: 680, marginBottom: (imgs.length || s.videos || s.pdfs) ? 32 : 0 }}>
-                {s.heading && (
-                  <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 20, fontFamily: "var(--mono)", fontSize: 10, letterSpacing: "0.22em", textTransform: "uppercase", color: accentColor }}>
-                    <span style={{ width: 6, height: 6, borderRadius: "50%", background: accentColor, flexShrink: 0 }} />
-                    {s.heading}
-                  </div>
-                )}
-                {s.body && <p style={{ margin: 0, fontSize: "clamp(15px,1.4vw,17px)", lineHeight: 1.8, color: "var(--ink-dim)" }}>{s.body}</p>}
-              </div>
-            )}
-            {imgs.length > 0 && s.type === "carousel" && <Carousel images={imgs} />}
-            {imgs.length > 0 && s.type === "thumbs" && (
-              <div style={{ display: "flex", gap: 12, flexWrap: "wrap", justifyContent: "center" }}>
-                {imgs.map((src, j) => <CaseThumb key={j} src={src} onClick={() => setLb({ images: s.images, index: j })} />)}
-              </div>
-            )}
-            {imgs.length > 0 && s.type === "icon-grid" && (
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 12, justifyContent: "center" }}>
-                {imgs.map((src, j) => (
-                  <div key={j} onMouseEnter={() => setHovIdx(i * 1000 + j)} onMouseLeave={() => setHovIdx(-1)}
-                       style={{ flex: "0 0 170px", height: 170, border: hovIdx === i * 1000 + j ? `1px solid ${accentColor}` : "1px solid var(--rule)", borderRadius: 12, padding: 14, display: "flex", alignItems: "center", justifyContent: "center", transition: "border-color 0.18s, transform 0.18s", transform: hovIdx === i * 1000 + j ? "scale(1.06)" : "scale(1)", background: s.bg || "transparent" }}>
-                    <img src={src} alt="" style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain", display: "block" }} />
-                  </div>
-                ))}
-              </div>
-            )}
-            {imgs.length > 0 && s.type === "grid-2" && (
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(2,1fr)", gap: 8, maxWidth: 560, margin: "0 auto" }}>
-                {imgs.map((src, j) => <img key={j} src={src} alt="" style={{ width: "100%", display: "block", height: "auto" }} />)}
-              </div>
-            )}
-            {imgs.length > 0 && s.type === "stage" && (
-              <div style={{ display: "grid", gridTemplateColumns: imgs.length === 1 ? "1fr" : "repeat(2,1fr)", gap: 8 }}>
-                {imgs.map((src, j) => (
-                  <div key={j} style={{ background: "var(--bg-2)", aspectRatio: "16/9", display: "flex", alignItems: "center", justifyContent: "center", padding: 56 }}>
-                    <img src={src} alt="" style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain", display: "block" }} />
-                  </div>
-                ))}
-              </div>
-            )}
-            {imgs.length > 0 && s.type === "cinematic" && (
-              <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                {imgs.map((src, j) => (
-                  <div key={j} style={{ aspectRatio: "21/9", overflow: "hidden" }}>
-                    <img src={src} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
-                  </div>
-                ))}
-              </div>
-            )}
-            {s.type === "video-thumbs" && s.videos && (
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
-                {s.videos.map((src, j) => (
-                  <video key={j} src={encodeURI(src)} controls loop muted playsInline style={{ maxWidth: 280, maxHeight: 320, height: "auto", flex: "0 0 auto", display: "block" }} />
-                ))}
-              </div>
-            )}
-            {s.type === "video-grid" && s.videos && (
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
-                {s.videos.map((src, j) => (
-                  <video key={j} src={encodeURI(src)} controls loop muted playsInline style={{ maxWidth: 280, maxHeight: 320, height: "auto", flex: "0 0 auto", display: "block" }} />
-                ))}
-              </div>
-            )}
-            {s.type === "accordion" && s.items && s.items.length > 0 && (
-              <div style={{ border: "1px solid var(--rule)", padding: "0 20px" }}>
-                {s.items.map((item, j) => <CaseAccordionItem key={j} item={item} accentColor={accentColor} />)}
-              </div>
-            )}
-            {imgs.length > 0 && !s.type && (
-              <div style={{ display: "grid", gridTemplateColumns: imgs.length === 1 ? "1fr" : imgs.length === 2 ? "repeat(2,1fr)" : isMobile ? "repeat(2,1fr)" : "repeat(3,1fr)", gap: 8, maxWidth: s.maxW || undefined, margin: s.maxW ? "0 auto" : undefined }}>
-                {imgs.map((src, j) => <img key={j} src={src} alt="" style={{ width: "100%", display: "block", height: "auto" }} />)}
-              </div>
-            )}
-            {s.type !== "video-thumbs" && s.type !== "video-grid" && s.type !== "accordion" && s.videos && (
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
-                {s.videos.map((src, j) => (
-                  <video key={j} src={encodeURI(src)} controls loop muted playsInline style={{ maxWidth: 280, maxHeight: 320, height: "auto", flex: "0 0 auto", display: "block" }} />
-                ))}
-              </div>
-            )}
-            {s.pdfs && s.pdfs.map((src, j) => (
-              <embed key={j} src={encodeURI(src)} type="application/pdf" style={{ width: "100%", height: s.pdfH || 700, display: "block", marginTop: j > 0 ? 16 : 0 }} />
-            ))}
-          </div>
-        );
-      })}
       {lb && <Lightbox images={lb.images} index={lb.index} onClose={() => setLb(null)} />}
       {vl && <VideoLightbox src={vl} onClose={() => setVl(null)} />}
-    </div>
+    </React.Fragment>
   );
 }
 
-
-function WebProjectPage({ p, navCategory, navCurrentId }) {
-  const tone = (p.tone && TONE_COLOR[p.tone]) ? p.tone : (CAT_TONE[p.category] || "crimson");
-  const ac = TONE_COLOR[tone];
-  const heroBorderColor = TONE_COLOR[CAT_TONE[p.category] || "crimson"];
-  const nav = navCategory || p.category;
-  const navId = navCurrentId || p.id;
+// Lies on top of the page you came from. `slug` is the project in the address, or null.
+function BookReader({ slug, onClose, onBook }) {
+  const [id, setId] = useState2(slug), [place, setPlace] = useState2(bookPlace), box = React.useRef(null), ready = React.useRef(false);
+  if (slug && slug !== id) { ready.current = !!window.__fromShelf; window.__fromShelf = false; setId(slug); }
+  const closing = id && !slug;
+  React.useEffect(() => { if (!closing) return; const a = setTimeout(() => setId(null), 340); return () => clearTimeout(a); }, [closing]);
+  React.useEffect(() => { const f = () => setPlace(bookPlace()); window.addEventListener("resize", f); return () => window.removeEventListener("resize", f); }, []);
+  React.useEffect(() => {
+    const el = box.current; if (!el || !id) return; setPlace(bookPlace());
+    const stop = (e) => { if (!e.target.closest(".twk-panel")) e.preventDefault(); };
+    el.addEventListener("wheel", stop, { passive: false }); el.addEventListener("touchmove", stop, { passive: false });
+    el.focus({ preventScroll: true });
+    return () => { el.removeEventListener("wheel", stop); el.removeEventListener("touchmove", stop); };
+  }, [id]);
+  if (!id) return null;
+  const p = PROJECTS.find((q) => q.id === id);
   return (
-    <div style={{ minHeight: "100vh", background: "var(--bg)" }}>
-      <div style={{ maxWidth: 1280, margin: "0 auto", padding: "clamp(80px,12vw,140px) clamp(20px,5vw,60px) 120px" }}>
-        <BackButton category={nav} />
-        <ProjectHeader p={p} />
-        <WebHero p={p} accentColor={ac} borderColor={heroBorderColor} />
-        {CASE_STUDY_DATA[p.id] && <CaseStudy p={p} accentColor={ac} />}
-        <ProjectNav currentId={navId} category={nav} />
-        <div style={{ display: "flex", justifyContent: "center", marginTop: 64 }}>
-          <BackButton category={nav} />
-        </div>
-      </div>
+    <div ref={box} className={`reader ${closing ? "closing" : ""} ${ready.current ? "from-shelf" : ""}`} role="dialog" aria-modal="true" aria-label={p.title} tabIndex={-1}>
+      <div className="reader-back" onClick={onClose} />
+      <OpenBook key={id} id={id} place={place} ready={ready.current} onClose={onClose} onBook={onBook} />
     </div>
   );
 }
 
-function BrandSocialProjectPage({ p }) {
-  const tone = (p.tone && TONE_COLOR[p.tone]) ? p.tone : (CAT_TONE[p.category] || "crimson");
-  const ac = TONE_COLOR[tone];
-  const images = p.images || [];
-  return (
-    <div style={{ minHeight: "100vh", background: "var(--bg)" }}>
-      <div style={{ maxWidth: 1280, margin: "0 auto", padding: "clamp(80px,12vw,140px) clamp(20px,5vw,60px) 120px" }}>
-        <BackButton category={p.category} />
-        <ProjectHeader p={p} />
-        {images.length > 0 && <div style={{ borderTop: `2px solid ${ac}` }}><Carousel images={images} /></div>}
-        {CASE_STUDY_DATA[p.id] && <CaseStudy p={p} accentColor={ac} />}
-        <ProjectNav currentId={p.id} category={p.category} />
-        <div style={{ display: "flex", justifyContent: "center", marginTop: 64 }}>
-          <BackButton category={p.category} />
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function PhotoProjectPage({ p }) {
-  const [lightboxIdx, setLightboxIdx] = React.useState(null);
-  const isMobile = useIsMobile();
-  const images = p.images || [];
-  return (
-    <div style={{ minHeight: "100vh", background: "var(--bg)" }}>
-      <div style={{ maxWidth: 1280, margin: "0 auto", padding: "clamp(80px,12vw,140px) clamp(20px,5vw,60px) 120px" }}>
-        <BackButton category={p.category} />
-        <ProjectHeader p={p} />
-        {p.heroVideo && <HeroVideo src={encodeURI(p.heroVideo)} />}
-
-        <div style={{ display: "grid", gridTemplateColumns: isMobile ? "repeat(2, 1fr)" : "repeat(3, 1fr)", gap: 6, gridAutoRows: isMobile ? 160 : 240 }}>
-          {images.map((src, i) => (
-            <div key={i} onClick={() => setLightboxIdx(i)}
-                 style={{ gridColumn: `span ${(i % 4 === 0 || i % 4 === 3) ? 2 : 1}`, overflow: "hidden", cursor: "zoom-in", background: "var(--bg-2)" }}>
-              <img src={encodeURI(src)} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", transition: "transform 0.4s" }}
-                   onMouseEnter={e => e.currentTarget.style.transform = "scale(1.04)"}
-                   onMouseLeave={e => e.currentTarget.style.transform = "scale(1)"} />
-            </div>
-          ))}
-        </div>
-        <ProjectNav currentId={p.id} category={p.category} />
-        <div style={{ display: "flex", justifyContent: "center", marginTop: 64 }}>
-          <BackButton category={p.category} />
-        </div>
-      </div>
-      {lightboxIdx !== null && <Lightbox images={images} index={lightboxIdx} onClose={() => setLightboxIdx(null)} />}
-    </div>
-  );
-}
-function MixedProjectPage({ p, navCategory, navCurrentId }) {
-  const brandP = PROJECTS.find(pr => pr.id === "francais-brand") || p;
-  const webAc = TONE_COLOR[CAT_TONE["Web"]];
-  const brandAc = TONE_COLOR[CAT_TONE["Brand"]];
-  const rawImages = brandP.images || [];
-  const [lightboxIdx, setLightboxIdx] = React.useState(null);
-  const nav = navCategory || p.category;
-  const navId = navCurrentId || p.id;
-  return (
-    <div style={{ minHeight: "100vh", background: "var(--bg)" }}>
-      <div style={{ maxWidth: 1280, margin: "0 auto", padding: "clamp(80px,12vw,140px) clamp(20px,5vw,60px) 120px" }}>
-        <BackButton category={nav} />
-        <ProjectHeader p={p} />
-        <WebHero p={p} accentColor={webAc} />
-        {CASE_STUDY_DATA[p.id] && <CaseStudy p={p} accentColor={brandAc} />}
-        {rawImages.length > 0 && (
-          <div style={{ borderTop: "1px solid var(--rule)", paddingTop: 64, marginBottom: 72 }}>
-            <div style={{ fontFamily: "var(--mono)", fontSize: 10, letterSpacing: "0.22em", textTransform: "uppercase", color: brandAc, marginBottom: 32, display: "flex", alignItems: "center", gap: 10 }}>
-              <span style={{ width: 6, height: 6, borderRadius: "50%", background: brandAc, display: "inline-block" }} />
-              Tweede Website Versies
-            </div>
-            <div style={{ display: "flex", gap: 12, flexWrap: "wrap", justifyContent: "center" }}>
-              {rawImages.map((src, i) => <CaseThumb key={i} src={encodeURI(src)} onClick={() => setLightboxIdx(i)} />)}
-            </div>
-          </div>
-        )}
-        <ProjectNav currentId={navId} category={nav} />
-        <div style={{ display: "flex", justifyContent: "center", marginTop: 64 }}>
-          <BackButton category={nav} />
-        </div>
-      </div>
-      {lightboxIdx !== null && <Lightbox images={rawImages} index={lightboxIdx} onClose={() => setLightboxIdx(null)} />}
-    </div>
-  );
-}
-
-function ProjectPage({ slug }) {
-  const originalP = PROJECTS.find(pr => pr.id === slug);
-  const resolvedSlug = slug === "francais-brand" ? "francais-web" : slug === "studio-linea-brand" ? "studio-linea" : slug;
-  const p = PROJECTS.find(pr => pr.id === resolvedSlug);
-  const navCategory = originalP ? originalP.category : (p ? p.category : null);
-  if (!p) return (
-    <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
-      <div style={{ textAlign: "center" }}>
-        <div style={{ fontFamily: "var(--mono)", fontSize: 10, letterSpacing: "0.22em", textTransform: "uppercase", color: "var(--ink-faint)", marginBottom: 16 }}>404</div>
-        <a href="#/work" style={{ color: "var(--accent)", fontFamily: "var(--mono)", fontSize: 11, letterSpacing: "0.18em", textTransform: "uppercase" }}>&#8592; Back to work</a>
-      </div>
-    </div>
-  );
-  if (resolvedSlug === "francais-web") return <MixedProjectPage p={p} navCategory={navCategory} navCurrentId={slug} />;
-  if (p.category === "Photography") return <PhotoProjectPage p={p} />;
-  if (p.category === "Web") return <WebProjectPage p={p} navCategory={navCategory} navCurrentId={slug} />;
-  return <BrandSocialProjectPage p={p} />;
-}
-function ProjectNav({ currentId, category }) {
-  const navProjects = PROJECTS.filter(p => p.status !== "Coming Soon" && p.id !== "francais-brand" && p.category === category);
-  const idx = navProjects.findIndex(p => p.id === currentId);
-  const prev = idx > 0 ? navProjects[idx - 1] : null;
-  const next = idx < navProjects.length - 1 ? navProjects[idx + 1] : null;
-  const tone = (p) => TONE_COLOR[CAT_TONE[p.category] || "crimson"];
-  const [hovPrev, setHovPrev] = React.useState(false);
-  const [hovNext, setHovNext] = React.useState(false);
-  return (
-    <div style={{ borderTop: "1px solid var(--rule)", marginTop: 80, paddingTop: 48, display: "flex", justifyContent: "space-between", gap: 24, flexWrap: "wrap" }}>
-      {prev ? (
-        <a href={`#/project/${prev.id}`}
-           onMouseEnter={() => setHovPrev(true)} onMouseLeave={() => setHovPrev(false)}
-           style={{ flex: "1 1 0", minWidth: 0, textDecoration: "none", display: "flex", flexDirection: "column", gap: 10 }}>
-           <span style={{ fontFamily: "var(--mono)", fontSize: 10, letterSpacing: "0.22em", textTransform: "uppercase", color: hovPrev ? tone(prev) : "var(--ink-faint)", transition: "color 0.2s, transform 0.2s", display: "inline-block", transform: hovPrev ? "translateX(-4px)" : "translateX(0)" }}>&#8592; Previous</span>
-           <div style={{ fontFamily: "var(--serif)", fontSize: "clamp(18px,2vw,24px)", fontStyle: "italic", lineHeight: 1.1, color: hovPrev ? tone(prev) : "var(--ink)", transition: "color 0.2s" }}>{prev.title}</div>
-          <div style={{ fontFamily: "var(--mono)", fontSize: 10, letterSpacing: "0.18em", textTransform: "uppercase", color: tone(prev) }}>{prev.category}</div>
-        </a>
-      ) : <div style={{ flex: "1 1 0" }} />}
-      {next ? (
-        <a href={`#/project/${next.id}`}
-           onMouseEnter={() => setHovNext(true)} onMouseLeave={() => setHovNext(false)}
-           style={{ flex: "1 1 0", minWidth: 0, textDecoration: "none", display: "flex", flexDirection: "column", gap: 10, alignItems: "flex-end", textAlign: "right" }}>
-           <span style={{ fontFamily: "var(--mono)", fontSize: 10, letterSpacing: "0.22em", textTransform: "uppercase", color: hovNext ? tone(next) : "var(--ink-faint)", transition: "color 0.2s, transform 0.2s", display: "inline-block", transform: hovNext ? "translateX(4px)" : "translateX(0)" }}>Next &#8594;</span>
-           <div style={{ fontFamily: "var(--serif)", fontSize: "clamp(18px,2vw,24px)", fontStyle: "italic", lineHeight: 1.1, color: hovNext ? tone(next) : "var(--ink)", transition: "color 0.2s" }}>{next.title}</div>
-          <div style={{ fontFamily: "var(--mono)", fontSize: 10, letterSpacing: "0.18em", textTransform: "uppercase", color: tone(next) }}>{next.category}</div>
-        </a>
-      ) : <div style={{ flex: "1 1 0" }} />}
-    </div>
-  );
-}
-
-Object.assign(window, { HomePage, AboutPage, PortfolioPage, ContactPage, ProjectPage });
+Object.assign(window, { HomePage, AboutPage, PortfolioPage, ContactPage, BookReader });
   </script>
 
 
@@ -2786,12 +2825,22 @@ const DEPTH_PRESETS = {
 };
 
 function useRoute() {
-  const isValid = (h) => ["#/home","#/about","#/work","#/contact"].includes(h) || h.startsWith("#/project/");
+  // Books that are not out yet have no pages, so their address leads to the shelf.
+  const isValid = (h) => ["#/home","#/about","#/work","#/contact"].includes(h) || PROJECTS.some((p) => h === "#/project/" + p.id && p.status !== "Coming Soon");
   const norm = (h) => isValid(h) ? h : "#/home";
   const [route, setRoute] = React.useState(norm(window.location.hash));
   React.useEffect(() => {
     if (!isValid(window.location.hash)) window.history.replaceState(null, "", "#/home");
-    const onHash = () => { setRoute(norm(window.location.hash)); window.scrollTo({ top: 0, behavior: "auto" }); };
+    let last = norm(window.location.hash);
+    const book = (h) => h.startsWith("#/project/");
+    const onHash = () => {
+      const next = norm(window.location.hash);
+      if (book(next) && !book(last)) window.__bookOpened = true;
+      const stay = book(next) || (book(last) && next === window.__base);
+      last = next;
+      ReactDOM.flushSync(() => setRoute(next));
+      if (!stay) window.scrollTo({ top: 0, behavior: "auto" });
+    };
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
@@ -2827,16 +2876,21 @@ function App() {
     r.setProperty("--hero-top", d.heroTop);
   }, [t]);
 
-  let Page = HomePage;
-  if (route === "#/about")   Page = AboutPage;
-  if (route === "#/work")    Page = PortfolioPage;
-  if (route === "#/contact") Page = ContactPage;
-  const projectSlug = route.startsWith("#/project/") ? route.slice(10) : null;
+  const slug = route.startsWith("#/project/") ? route.slice(10) : null;
+  const base = React.useRef("#/home"); if (!slug) base.current = route; window.__base = base.current;
+  const closeBook = () => {
+    if (window.__bookOpened) { window.__bookOpened = false; return window.history.back(); }
+    window.location.replace(base.current); const shelf = document.getElementById("work"); if (shelf) shelf.scrollIntoView({ behavior: "instant" });
+  };
+  const Page = { "#/about": AboutPage, "#/work": PortfolioPage, "#/contact": ContactPage }[base.current] || HomePage;
   return (
     <LangContext.Provider value={{ lang, setLang }}>
-      <Nav route={route} />
-      <main key={route}>{projectSlug ? <ProjectPage slug={projectSlug} /> : <Page />}</main>
+      <div inert={slug ? "" : undefined}>
+      <Nav route={base.current} />
+      <main key={base.current}><Page reading={slug} /></main>
       <Footer />
+      </div>
+      <BookReader slug={slug} onClose={closeBook} onBook={(id) => window.location.replace(`#/project/${id}`)} />
       {IS_DEV && <TweaksPanel title="Tweaks">
         <TweakSection label="Accent">
           <TweakColor label="Color" value={t.accent} options={["#c0182a", "#e02030", "#c8862a", "#b5205e"]} onChange={(v) => setTweak("accent", v)} />
@@ -2861,6 +2915,16 @@ function App() {
 ReactDOM.createRoot(document.getElementById("root")).render(<App />);
   </script>
 
+  <script src="app.js"></script>
+  <script>
+    // app.js holds the code above, prepared by "npm run build". Changed the code but not built yet?
+    // Then the browser prepares it here: everything still works, it only loads slower.
+    if (!window.__appReady) {
+      const s = document.createElement("script"); s.src = "https://unpkg.com/@babel/standalone@7.29.0/babel.min.js"; s.crossOrigin = "anonymous";
+      s.onload = () => Babel.transformScriptTags(); document.head.append(s);
+    }
+  </script>
+
   <div class="cursor-dot" id="cursorDot"></div>
   <div class="cursor-ring" id="cursorRing"></div>
 
@@ -2868,24 +2932,26 @@ ReactDOM.createRoot(document.getElementById("root")).render(<App />);
     const dot = document.getElementById('cursorDot');
     const ring = document.getElementById('cursorRing');
     let mouseX = window.innerWidth / 2, mouseY = window.innerHeight / 2;
-    let ringX = mouseX, ringY = mouseY;
+    let ringX = mouseX, ringY = mouseY, ringRaf = 0, ringLast = 0;
+    const put = (el, x, y) => { el.style.translate = x + 'px ' + y + 'px'; };
 
+    // The ring follows, and rests once it has caught up.
+    function followRing(now) {
+      const k = 1 - Math.exp(-Math.min(now - ringLast, 50) / 70); ringLast = now;
+      ringX += (mouseX - ringX) * k; ringY += (mouseY - ringY) * k;
+      const there = Math.abs(mouseX - ringX) + Math.abs(mouseY - ringY) < 0.2;
+      put(ring, ringX, ringY);
+      ringRaf = there ? 0 : requestAnimationFrame(followRing);
+    }
     document.addEventListener('mousemove', (e) => {
-      mouseX = e.clientX;
-      mouseY = e.clientY;
-      dot.style.left = mouseX + 'px';
-      dot.style.top  = mouseY + 'px';
-    });
-
-    (function animateRing() {
-      ringX += (mouseX - ringX) * 0.06;
-      ringY += (mouseY - ringY) * 0.06;
-      ring.style.left = ringX + 'px';
-      ring.style.top  = ringY + 'px';
-      requestAnimationFrame(animateRing);
-    })();
+      mouseX = e.clientX; mouseY = e.clientY; put(dot, mouseX, mouseY);
+      if (!ringRaf) { ringLast = performance.now(); ringRaf = requestAnimationFrame(followRing); }
+    }, { passive: true });
+    put(dot, mouseX, mouseY); put(ring, ringX, ringY);
 
     document.addEventListener('mouseover', (e) => {
+      const paper = !!e.target.closest('.face, .tome-cover');
+      dot.classList.toggle('on-paper', paper); ring.classList.toggle('on-paper', paper);
       if (e.target.closest('a, button, input, textarea, select, label, [role="button"]')) {
         dot.classList.add('hovered');
         ring.classList.add('hovered');

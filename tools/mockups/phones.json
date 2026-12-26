@@ -1,0 +1,93 @@
+[
+ {
+  "id": "st-1",
+  "name": "stromer",
+  "color": "#d8262c",
+  "a": "assets/projects/NEW/Motion&Socials/Stromer/Tell/Statische posts/1x1 Stromer_Static_Credebility_ZQ_2.png",
+  "b": "assets/projects/NEW/Motion&Socials/Stromer/Tell/Statische posts/1x1_Stromer_Sta-Christoph__ST3_-De_auto_is_verl.png"
+ },
+ {
+  "id": "st-2",
+  "name": "stromer",
+  "color": "#d8262c",
+  "a": "assets/projects/pages/64a41a3d2a.webp",
+  "story": true
+ },
+ {
+  "id": "st-3",
+  "name": "stromer",
+  "color": "#d8262c",
+  "a": "assets/projects/NEW/Motion&Socials/Stromer/Sell/Statische posts/1x1 Stromer_Static_Sell_ST1.png",
+  "b": "assets/projects/NEW/Motion&Socials/Stromer/Sell/Statische posts/1x1 Stromer_Static_Sell_ST2.png"
+ },
+ {
+  "id": "tm-1",
+  "name": "thomasmore",
+  "color": "#f04e23",
+  "a": "assets/projects/NEW/Motion&Socials/Thomas More/Verpleegkunde/Blauw/B1 4x5.png",
+  "b": "assets/projects/NEW/Motion&Socials/Thomas More/Verpleegkunde/Blauw/C2 4x5.png"
+ },
+ {
+  "id": "tm-2",
+  "name": "thomasmore",
+  "color": "#f04e23",
+  "a": "assets/projects/NEW/Motion&Socials/Thomas More/Verpleegkunde/Oranje/B1 9x16 (TikTok).png",
+  "story": true
+ },
+ {
+  "id": "tm-3",
+  "name": "thomasmore",
+  "color": "#f04e23",
+  "a": "assets/projects/NEW/Motion&Socials/Thomas More/Vroedkunde/Sell/Oranje/Statisch/Sell_static3_4x5.png",
+  "b": "assets/projects/NEW/Motion&Socials/Thomas More/Vroedkunde/Sell/Oranje/Statisch/Sell_static5_4x5.png"
+ },
+ {
+  "id": "os-1",
+  "name": "oscare",
+  "color": "#e33a1c",
+  "a": "assets/projects/NEW/Brand/Oscare/Posts/DG_Leiding_Kamp/4x5_Oscare_Statisch_1.png",
+  "b": "assets/projects/NEW/Brand/Oscare/Posts/DG_Leiding_Kamp/4x5_Oscare_Statisch_2.png"
+ },
+ {
+  "id": "os-2",
+  "name": "oscare",
+  "color": "#e33a1c",
+  "a": "assets/projects/NEW/Brand/Oscare/Posts/DG_Ouders_BBQ/4x5_Oscare_Statisch_1.png",
+  "b": "assets/projects/NEW/Brand/Oscare/Posts/DG_Ouders_BBQ/4x5_Oscare_Statisch_2.png"
+ },
+ {
+  "id": "os-3",
+  "name": "oscare",
+  "color": "#e33a1c",
+  "a": "assets/projects/NEW/Brand/Oscare/Posts/DG_Ouders_Nieuwjaar/4x5_Oscare_Statisch_1.png",
+  "b": "assets/projects/NEW/Brand/Oscare/Posts/DG_Ouders_Nieuwjaar/4x5_Oscare_Statisch_2.png"
+ },
+ {
+  "id": "ju-1",
+  "name": "june20",
+  "color": "#ee2b14",
+  "a": "assets/projects/pages/582e90c7a0.webp",
+  "b": "assets/projects/pages/3a222029bf.webp"
+ },
+ {
+  "id": "ju-2",
+  "name": "june20",
+  "color": "#ee2b14",
+  "a": "assets/projects/pages/1946066572.webp",
+  "b": "assets/projects/pages/3a222029bf.webp"
+ },
+ {
+  "id": "ju-3",
+  "name": "june20",
+  "color": "#ee2b14",
+  "a": "assets/projects/pages/3a222029bf.webp",
+  "b": "assets/projects/pages/582e90c7a0.webp"
+ },
+ {
+  "id": "co-1",
+  "name": "cocacola",
+  "color": "#e4002b",
+  "a": "assets/projects/pages/2bf07960d1.webp",
+  "story": true
+ }
+]

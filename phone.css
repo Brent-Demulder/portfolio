@@ -1,0 +1,26 @@
+/* The Instagram screen used in the project books and in the rendered phones. All sizes follow its width. */
+.ig { container-type: inline-size; position: relative; overflow: hidden; background: #fff; color: #0c0f14; font-family: "Space Grotesk", system-ui, sans-serif; aspect-ratio: 695 / 1535; text-align: left; line-height: 1.2; }
+.ig * { box-sizing: border-box; }
+.ig-in { position: absolute; inset: 0; display: flex; flex-direction: column; font-size: 3.9cqw; }
+.ig-status { flex: none; height: 12.5cqw; padding: 3.6cqw 7cqw 0; display: flex; justify-content: space-between; font-weight: 600; font-size: 4.1cqw; }
+.ig-status i { display: block; width: 6.4cqw; height: 3.1cqw; margin-top: .7cqw; border: .45cqw solid currentColor; border-radius: 1cqw; position: relative; }
+.ig-status i::after { content: ""; position: absolute; inset: .4cqw 1.4cqw .4cqw .4cqw; background: currentColor; border-radius: .3cqw; }
+.ig-isle { position: absolute; z-index: 5; left: 50%; top: 2.6cqw; width: 27cqw; height: 7.6cqw; margin-left: -13.5cqw; border-radius: 9cqw; background: #000; }
+.ig-top { flex: none; height: 10.5cqw; display: grid; place-items: center; font-weight: 600; font-size: 4.4cqw; position: relative; border-bottom: .25cqw solid #e6e6e8; }
+.ig-top svg { position: absolute; left: 3.5cqw; width: 5.4cqw; }
+.ig-who { flex: none; height: 14cqw; padding: 0 3.6cqw; display: flex; align-items: center; gap: 2.6cqw; }
+.ig-who b { display: block; font-weight: 600; } .ig-who small { display: block; font-size: 3.2cqw; opacity: .75; }
+.ig-who em { margin-left: auto; font-style: normal; font-weight: 700; letter-spacing: .3cqw; }
+.ig-ava { flex: none; width: 8.8cqw; height: 8.8cqw; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 4.2cqw; box-shadow: 0 0 0 .55cqw #fff, 0 0 0 1.05cqw #d6338a; }
+.ig-pic { flex: none; display: block; width: 100%; max-height: 125cqw; object-fit: cover; }
+.ig-acts { flex: none; height: 12cqw; padding: 0 3.6cqw; display: flex; align-items: center; gap: 4cqw; position: relative; }
+.ig svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; } .ig-acts svg { width: 6.3cqw; } .ig-acts svg:last-of-type { margin-left: auto; }
+.ig-dots { position: absolute; left: 50%; transform: translateX(-50%); display: flex; gap: 1.1cqw; } .ig-dots u { width: 1.5cqw; height: 1.5cqw; border-radius: 50%; background: #cfd2d8; } .ig-dots u.on { background: #0a84ff; }
+.ig-cap { flex: none; padding: 0 3.6cqw 4cqw; } .ig-cap b { font-weight: 600; }
+.ig-nav { position: absolute; left: 0; right: 0; bottom: 0; height: 17cqw; padding: 3.4cqw 7cqw 0; background: #fff; border-top: .25cqw solid #e6e6e8; display: flex; justify-content: space-between; } .ig-nav svg { width: 6.2cqw; height: 6.2cqw; }
+.ig-nav::after, .ig.story::after { content: ""; position: absolute; left: 32%; right: 32%; bottom: 1.8cqw; height: 1.1cqw; border-radius: 1cqw; background: currentColor; z-index: 4; }
+.ig.story { background: #000; color: #fff; } .ig-story { position: absolute; left: 0; right: 0; top: 12.5cqw; height: 177.8cqw; border-radius: 3cqw; overflow: hidden; } .ig-story > img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ig-story::before { content: ""; position: absolute; inset: 0 0 auto; height: 34cqw; background: linear-gradient(rgba(0,0,0,.5), rgba(0,0,0,0)); }
+.ig-bars { position: absolute; left: 2.5cqw; right: 2.5cqw; top: 2.4cqw; height: .7cqw; border-radius: 1cqw; background: linear-gradient(90deg, #fff 42%, rgba(255,255,255,.4) 42%); }
+.ig-story .ig-who { position: absolute; top: 3.5cqw; left: 0; right: 0; text-shadow: 0 0 2cqw rgba(0,0,0,.5); } .ig-story .ig-ava { text-shadow: none; box-shadow: none; }
+.ig-reply { position: absolute; left: 3.6cqw; right: 3.6cqw; bottom: 8cqw; height: 11.5cqw; display: flex; align-items: center; gap: 4cqw; } .ig-reply span { flex: 1; height: 100%; border: .35cqw solid rgba(255,255,255,.55); border-radius: 9cqw; } .ig-reply svg { width: 6.3cqw; }

@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<!-- Throwaway: shows 3D design options inside the real homepage. index.html is not changed. -->
+<html lang="en"><head><meta charset="utf-8"><title>Design options</title></head><body style="background:#080c14">
+<script type="text/plain" id="css">
+.k button, .k a { color: inherit; font: inherit; background: none; border: 0; padding: 0; text-decoration: none; text-align: left; }
+.k button:focus-visible, .k a:focus-visible { outline: 2px solid var(--ink); outline-offset: 5px; }
+.k-top { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px 40px; flex-wrap: wrap; }
+.k-cats { display: flex; flex-wrap: wrap; gap: 8px 28px; font-size: 16px; }
+.k-cats button::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 9px; background: var(--c); }
+.k-cats button:hover { color: #fff; text-decoration: underline; text-underline-offset: 6px; }
+.k-stage { position: relative; width: 100%; }
+.k-title { font-family: var(--serif); font-size: clamp(32px, 3.6vw, 56px); line-height: 1; }
+.k-tag { margin: 10px 0 18px; font-size: 16px; color: var(--ink-dim); max-width: 34ch; }
+.k .k-open { display: inline-block; padding: 11px 22px; background: var(--ink); color: #070a10; font-weight: 500; font-size: 15px; }
+.k .k-close { margin-left: 20px; font-size: 15px; text-decoration: underline; text-underline-offset: 5px; }
+.k-soon { font-size: 15px; }
+.k-list { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.k-list:focus-within { width: auto; height: auto; clip-path: none; z-index: 5; right: 24px; top: 0; padding: 16px 20px; background: #0d1220; columns: 2; }
+.k-list button { display: block; line-height: 1.7; }
+
+.store .k-stage { height: clamp(480px, calc(100vh - 230px), 860px); }
+.store .k-info { position: absolute; left: 66%; top: 50%; width: 30%; transform: translateY(-50%); opacity: 0; visibility: hidden; transition: opacity 250ms; }
+.store .k-info.on { opacity: 1; visibility: visible; transition: opacity 450ms 550ms; }
+
+.shelf .k-stage { height: clamp(500px, calc(100vh - 300px), 820px); }
+.shelf .k-info { display: flex; justify-content: space-between; align-items: center; gap: 24px; margin-top: 10px; }
+.shelf .k-tag { margin: 8px 0 0; max-width: none; }
+
+.fly-track { position: relative; height: 560vh; }
+.fly-pin { position: sticky; top: 0; height: 100vh; overflow: hidden; }
+.fly-pin .k-stage { position: absolute; inset: 0; height: 100%; }
+.fly-pin .k-top { position: absolute; z-index: 2; left: 0; right: 0; top: 84px; }
+.fly-pin .k-info { position: absolute; z-index: 2; bottom: 86px; }
+.fly-pin::after { content: ""; position: absolute; inset: auto 0 0 0; height: 42%; background: linear-gradient(transparent, var(--bg) 85%); pointer-events: none; z-index: 1; }
+
+.k-bar { position: fixed; z-index: 9000; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; gap: 2px; padding: 5px; background: #f1ece0; box-shadow: 0 10px 40px #000; font-family: system-ui, sans-serif; max-width: calc(100vw - 16px); }
+.k-bar button { border: 0; background: none; color: #070a10; padding: 9px 14px; font-size: 14px; white-space: nowrap; }
+.k-bar button[aria-pressed=true] { background: #070a10; color: #f1ece0; }
+@media (max-width: 768px) {
+  .store .k-stage { height: 560px; }
+  .store .k-info { left: 0; right: 0; width: auto; top: auto; bottom: 0; transform: none; padding: 0 22px 8px; }
+  .shelf .k-stage { height: 470px; }
+  .shelf .k-info { flex-direction: column; align-items: flex-start; }
+  .k-cats { gap: 8px 18px; font-size: 14px; }
+  .k-bar button { padding: 9px 10px; font-size: 12px; }
+}
+</script>
+<script type="text/plain" id="jsx">
+const K_ORDER = ["Web", "Brand", "Social & Motion", "Photography"];
+function useK(kind, extra) {
+  const { t, lang } = useLang();
+  const host = React.useRef(null), api = React.useRef(null);
+  const [p, setP] = useState2(null);
+  const [failed, setFailed] = useState2(false);
+  const enter = (x) => {
+    if (x.status === "Coming Soon") return;
+    window.__k3 = { ...window.__k3, id: x.id }; window.__workReturn = { route: "#/home", y: window.scrollY };
+    window.location.hash = `#/project/${x.id}`;
+  };
+  React.useEffect(() => {
+    let dead = false; setP(null);
+    const groups = K_ORDER.map((c) => ({ label: t.portfolio.filters[FILTERS.indexOf(c)], color: TONE_COLOR[CAT_TONE[c]], items: PROJECTS.filter((x) => x.category === c) }));
+    const start = (window.__k3 && window.__k3.id) || "uptx";
+    Promise.all([new Function("return import('/concepts-3d.js')")(), document.fonts.load('40px "Instrument Serif"'), document.fonts.load('20px "Space Grotesk"')]).then(([m]) => {
+      if (dead) return;
+      api.current = m[kind](host.current, { groups, start, onOpen: setP, onEnter: enter, ...extra });
+      if (extra && extra.ready) extra.ready(api.current);
+      window.__api = api.current;
+    }).catch((e) => { console.error(e); setFailed(true); });
+    return () => { dead = true; api.current && api.current.dispose(); api.current = null; };
+  }, [t]);
+  const cats = <div className="k-cats">{K_ORDER.map((c, i) => <button key={c} style={{ "--c": TONE_COLOR[CAT_TONE[c]] }} onClick={() => api.current && api.current.group(i)}>{t.portfolio.filters[FILTERS.indexOf(c)]}</button>)}</div>;
+  const list = <div className="k-list" aria-label="All projects">{K_ORDER.flatMap((c) => PROJECTS.filter((x) => x.category === c)).map((x) => <button key={x.id} onClick={() => api.current && api.current.go(x.id)}>{x.title}</button>)}</div>;
+  const open = p && (p.status === "Coming Soon" ? <span className="k-soon">{t.card.comingSoon}</span> : <button className="k-open" onClick={() => enter(p)}>{t.card.open}</button>);
+  return { host, api, p, cats, list, open, failed };
+}
+function KTop({ cats }) { return <div className="k-top container"><div><WorkHeading as="h2" size="clamp(40px, 4.6vw, 68px)" /></div>{cats}</div>; }
+
+function KStore() {
+  const k = useK("recordStore");
+  const last = React.useRef(null); if (k.p) last.current = k.p;
+  React.useEffect(() => { const f = (e) => { if (e.key === "Escape" && k.api.current) k.api.current.go(null); }; addEventListener("keydown", f); return () => removeEventListener("keydown", f); }, []);
+  return <div className="k store"><KTop cats={k.cats} />
+    <div className="k-stage"><div ref={k.host} style={{ position: "absolute", inset: 0 }} />{k.list}
+      <div className={`k-info ${k.p ? "on" : ""}`}>{last.current && <React.Fragment><div className="k-title">{last.current.title}</div><p className="k-tag">{last.current.tagline}</p>{k.open}<button className="k-close" onClick={() => k.api.current.go(null)}>Put back</button></React.Fragment>}</div>
+    </div></div>;
+}
+function KShelf() {
+  const k = useK("shelf");
+  return <div className="k shelf"><KTop cats={k.cats} />
+    <div className="k-stage"><div ref={k.host} style={{ position: "absolute", inset: 0 }} />{k.list}</div>
+    <div className="container"><div className="k-info">{k.p && <React.Fragment><div><div className="k-title">{k.p.title}</div><p className="k-tag">{k.p.tagline}</p></div>{k.open}</React.Fragment>}</div></div></div>;
+}
+function KFly() {
+  const track = React.useRef(null);
+  const span = () => track.current.offsetHeight - window.innerHeight;
+  const k = useK("flight", {
+    progress: () => (track.current ? Math.max(0, Math.min(1, -track.current.getBoundingClientRect().top / span())) : 0),
+    ready: (api) => { api.scrollTo = (f) => window.scrollTo({ top: track.current.getBoundingClientRect().top + window.scrollY + f * span(), behavior: "smooth" }); },
+  });
+  return <div className="k fly"><div className="fly-track" ref={track}><div className="fly-pin"><KTop cats={k.cats} />
+    <div className="k-stage"><div ref={k.host} style={{ position: "absolute", inset: 0 }} />{k.list}</div>
+    <div className="k-info container" style={{ left: 0, right: 0 }}>{k.p && <React.Fragment><div className="k-title">{k.p.title}</div><p className="k-tag">{k.p.tagline}</p>{k.open}</React.Fragment>}</div></div></div></div>;
+}
+function ConceptHost() {
+  const [n, setN] = useState2((window.__k3 && window.__k3.n) || 0);
+  const View = [KStore, KShelf, KFly][n];
+  const pick = (i) => { window.__k3 = { n: i }; setN(i); setTimeout(() => document.getElementById("work").scrollIntoView({ behavior: "instant" }), 30); };
+  return <React.Fragment><View key={n} />
+    {ReactDOM.createPortal(<div className="k-bar">{["1 Record store", "2 Shelf", "3 Fly-through"].map((l, i) => <button key={l} aria-pressed={i === n} onClick={() => pick(i)}>{l}</button>)}</div>, document.body)}
+  </React.Fragment>;
+}
+</script>
+<script>
+(async () => {
+  const css = document.getElementById("css").textContent, jsx = document.getElementById("jsx").textContent;
+  let s = await (await fetch("index.html", { cache: "no-store" })).text();
+  for (const [a, b] of [["</head>", "<style>" + css + "</style></head>"], ["function HomePage() {", jsx + "\nfunction HomePage() {"], ["<Bookshelf />", "<ConceptHost />"]]) {
+    if (s.split(a).length !== 2) throw new Error("Expected once: " + a);
+    s = s.replace(a, () => b);
+  }
+  document.open(); document.write(s); document.close();
+})();
+</script></body></html>

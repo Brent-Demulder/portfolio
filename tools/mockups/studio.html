@@ -1,0 +1,96 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Mockup studio</title><style>body{margin:0;background:#111}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.180.0/build/three.module.js","three/examples/jsm/":"https://unpkg.com/three@0.180.0/examples/jsm/","three/addons/":"https://unpkg.com/three@0.180.0/examples/jsm/","three-mesh-bvh":"https://unpkg.com/three-mesh-bvh@0.9.1/build/index.module.js","three-gpu-pathtracer":"https://unpkg.com/three-gpu-pathtracer@0.0.23/build/index.module.js"}}</script>
+<script type="module">
+// Photo studio for the project books: lays real designs on a laptop, cards, posters or phones
+// and renders them with real light. Opened by make-mockups.mjs, which calls window.shoot(job).
+import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { WebGLPathTracer, GradientEquirectTexture, PhysicalCamera } from "three-gpu-pathtracer";
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const load = async (url) => { const t = await new THREE.TextureLoader().loadAsync(url); t.colorSpace = THREE.SRGBColorSpace; return t; };
+const mat = (color, roughness = 0.6, more = {}) => new THREE.MeshPhysicalMaterial({ color, roughness, ...more });
+const mesh = (g, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); return o; };
+const rbox = (w, h, d, r = 0.02) => new RoundedBoxGeometry(w, h, d, 4, r);
+// A flat plate with round corners; the picture covers its front exactly.
+function plate(w, h, r, t) {
+  const s = new THREE.Shape(), x = w / 2, y = h / 2;
+  s.moveTo(-x + r, -y); s.lineTo(x - r, -y); s.absarc(x - r, -y + r, r, -Math.PI / 2, 0); s.lineTo(x, y - r); s.absarc(x - r, y - r, r, 0, Math.PI / 2); s.lineTo(-x + r, y); s.absarc(-x + r, y - r, r, Math.PI / 2, Math.PI); s.lineTo(-x, -y + r); s.absarc(-x + r, -y + r, r, Math.PI, Math.PI * 1.5);
+  const g = t ? new THREE.ExtrudeGeometry(s, { depth: t, bevelEnabled: false, curveSegments: 20 }) : new THREE.ShapeGeometry(s, 20), p = g.attributes.position, uv = g.attributes.uv;
+  for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / w + 0.5, p.getY(i) / h + 0.5);
+  return g;
+}
+// Crop a picture so it fills w x h, from the top or the centre.
+function cover(tex, w, h, top) { const a = tex.image.width / tex.image.height, b = w / h, c = document.createElement("canvas"); c.width = 2048; c.height = Math.round(2048 / b); const g = c.getContext("2d"), iw = tex.image.width, ih = tex.image.height; let sw = iw, sh = ih; if (a > b) sw = ih * b; else sh = iw / b; g.imageSmoothingQuality = "high"; g.drawImage(tex.image, (iw - sw) / 2, top ? 0 : (ih - sh) / 2, sw, sh, 0, 0, c.width, c.height); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
+function browser(tex) {
+  const c = document.createElement("canvas"); c.width = 2048; c.height = 1152; const g = c.getContext("2d"), top = 58, iw = tex.image.width, ih = tex.image.height, k = 2048 / iw; g.imageSmoothingQuality = "high";
+  g.drawImage(tex.image, 0, ih - 3, iw, 1, 0, top, 2048, 1152); g.drawImage(tex.image, 0, top, iw * k, ih * k); g.fillStyle = "#e9eaee"; g.fillRect(0, 0, 2048, top); ["#ff5f57", "#febc2e", "#28c840"].forEach((f, i) => { g.fillStyle = f; g.beginPath(); g.arc(44 + i * 32, top / 2, 9.5, 0, 7); g.fill(); }); g.fillStyle = "#fff"; g.beginPath(); g.roundRect(660, 12, 728, 34, 17); g.fill();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const glow = (map, k = 1) => new THREE.MeshPhysicalMaterial({ color: "#000", emissive: "#fff", emissiveMap: map, emissiveIntensity: k, roughness: 0.28, specularIntensity: 0.5 });
+
+function laptop(tex) {
+  const g = new THREE.Group(), alu = mat("#b9bcc2", 0.34, { metalness: 0.9 }), black = mat("#08080a", 0.35), W = 3.1, D = 2.14;
+  g.add(mesh(rbox(W, 0.09, D, 0.045), alu, 0, 0.045, 0));
+  g.add(mesh(rbox(W * 0.885, 0.006, 0.92, 0.003), mat("#17181b", 0.7), 0, 0.09, -0.36));
+  const key = mat("#0d0d10", 0.55), row = [14, 14, 13, 12, 11, 8];
+  row.forEach((n, r) => { const z = -0.72 + r * 0.148, free = W * 0.87, gap = 0.022; for (let i = 0; i < n; i++) { let w = (free - gap * (n - 1)) / n, x = -free / 2 + w / 2 + i * (w + gap); if (r === 5) { const ws = [0.17, 0.17, 0.17, 1.05, 0.21, 0.17, 0.17], tot = ws.reduce((a, b) => a + b) + gap * 6, k = free / tot; if (i > 6) continue; x = -free / 2 + ws.slice(0, i).reduce((a, b) => a + (b + gap) * k, 0) + (ws[i] * k) / 2; w = ws[i] * k; } g.add(mesh(rbox(w, 0.016, r ? 0.126 : 0.09, 0.007), key, x, 0.1, z)); } });
+  g.add(mesh(rbox(1.18, 0.004, 0.72, 0.002), mat("#a9acb3", 0.28, { metalness: 0.85 }), 0, 0.0905, 0.62));
+  const lid = new THREE.Group(), H = 1.83, sw = W - 0.11, sh = sw / 1.7778; lid.position.set(0, 0.085, -D / 2 + 0.03); lid.rotation.x = -0.3;
+  const back = mesh(plate(W, H, 0.09, 0.045), alu, 0, H / 2, -0.045); lid.add(back);
+  lid.add(mesh(plate(W - 0.025, H - 0.025, 0.08), black, 0, H / 2, 0.002));
+  lid.add(mesh(plate(sw, sh, 0.035), glow(browser(tex), 1), 0, H - 0.055 - sh / 2, 0.004));
+  g.add(lid); return g;
+}
+function phone(tex) {
+  const g = new THREE.Group(), w = 0.74, h = 1.58; g.add(mesh(plate(w, h, 0.12, 0.075), mat("#2a2b2f", 0.3, { metalness: 0.85 }), 0, 0, -0.075));
+  g.add(mesh(plate(w - 0.012, h - 0.012, 0.115), mat("#050506", 0.2), 0, 0, 0.002)); g.add(mesh(plate(w - 0.045, h - 0.045, 0.098), glow(cover(tex, w - 0.045, h - 0.045, true), 0.95), 0, 0, 0.004)); return g;
+}
+const card = (tex, w = 1.7, h = 1.1) => { const g = new THREE.Group(); g.add(mesh(rbox(w, h, 0.016, 0.004), mat("#efece6", 0.8))); g.add(mesh(plate(w - 0.002, h - 0.002, 0.004), mat("#fff", 0.62, { map: cover(tex, w, h) }), 0, 0, 0.0086)); return g; };
+
+const scenes = {
+  async laptop(s, cam, j) {
+    const l = laptop(await load(j.art[0])); l.rotation.y = j.turn ?? 0.3; s.add(l); cam.fov = 25; cam.position.set(0.3, 1.95, 7.3); return V(0.06, 0.78, -0.2);
+  },
+  async cards(s, cam, j) {
+    const [a, b] = await Promise.all(j.art.map(load));
+    // a neat pile, one card leaning on it, two lying in front
+    for (let i = 0; i < 9; i++) { const c = card(i % 2 ? b : a); c.rotation.set(-Math.PI / 2, 0, 0.32 + Math.sin(i * 5) * 0.015); c.position.set(-0.98, 0.009 + i * 0.0175, -0.42); s.add(c); }
+    const lean = card(b); lean.rotation.order = "YXZ"; lean.rotation.set(-0.98, -0.2, 0.0); lean.position.set(0.92, 0.32, -0.62); s.add(lean);
+    s.add(mesh(rbox(0.7, 0.3, 0.24, 0.02), mat(j.wall, 0.7), 1.0, 0.15, -1.12));
+    const f = card(a); f.rotation.set(-Math.PI / 2, 0, -0.2); f.position.set(0.72, 0.01, 0.86); s.add(f);
+    cam.fov = 27; cam.position.set(0.25, 4.7, 5.0); return V(0, 0.1, -0.02);
+  },
+  async posters(s, cam, j) {
+    const art = await Promise.all(j.art.map(load)), n = art.length, ar = j.ratio || 0.707, H = n > 1 ? (ar > 1 ? 1.62 : 2.5) : 2.7, W = H * ar, gap = 0.42;
+    art.forEach((t, i) => { const x = (i - (n - 1) / 2) * (W + gap), y = 1.95, f = mat(j.frame || "#15130f", 0.42), g = new THREE.Group(), e = 0.05;
+      g.add(mesh(rbox(W + e * 2, e, 0.11, 0.008), f, 0, H / 2 + e / 2, 0.055), mesh(rbox(W + e * 2, e, 0.11, 0.008), f, 0, -H / 2 - e / 2, 0.055), mesh(rbox(e, H, 0.11, 0.008), f, -W / 2 - e / 2, 0, 0.055), mesh(rbox(e, H, 0.11, 0.008), f, W / 2 + e / 2, 0, 0.055));
+      g.add(mesh(new THREE.PlaneGeometry(W, H), mat("#fff", 0.55, { map: cover(t, W, H) }), 0, 0, 0.03)); g.position.set(x, y, -1.99); s.add(g); });
+    cam.fov = 25; cam.position.set(-1.3, 1.75, 6.4); return V(0, 1.78, -2);
+  },
+  async phones(s, cam, j) {
+    const t = await Promise.all(j.art.map(load)), pose = [[-0.95, 0.05, -0.16], [0, 0.16, 0.02], [0.95, 0.05, 0.2]];
+    t.forEach((x, i) => { const p = phone(x), [px, py, tilt] = pose[t.length === 1 ? 1 : i]; p.rotation.order = "YXZ"; p.rotation.set(-0.0, -tilt * 1.4, 0); const base = i === 1 ? 0.34 : 0.12; p.position.set(px * 1.02, 0.79 + base, i === 1 ? 0.12 : -0.18); s.add(p); s.add(mesh(rbox(0.84, base, 0.6, 0.02), mat(j.wall, 0.75), px * 1.02, base / 2, i === 1 ? 0.08 : -0.22)); });
+    cam.fov = 24; cam.position.set(0, 1.35, 6.1); return V(0, 1.0, 0);
+  },
+};
+const W = 1800, H = 1304; let size = W; const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setPixelRatio(1); renderer.setSize(W, H); document.body.append(renderer.domElement); renderer.toneMapping = THREE.NeutralToneMapping;
+const tracer = new WebGLPathTracer(renderer); tracer.textureSize.set(2048, 2048); tracer.tiles.set(2, 2); tracer.bounces = 5; tracer.filterGlossyFactor = 0.4; tracer.renderToCanvas = true; tracer.dynamicLowRes = false; tracer.rasterizeScene = false;
+
+window.shoot = async (j, budget = 130, w = 1800) => {
+  if (w !== size) { size = w; renderer.setSize(w, Math.round((w * H) / W)); }
+  const s = new THREE.Scene(), cam = new PhysicalCamera(25, W / H, 0.1, 60), look = await scenes[j.scene](s, cam, j); cam.fStop = 9; cam.updateProjectionMatrix(); cam.lookAt(look); cam.focusDistance = cam.position.distanceTo(look); cam.updateMatrixWorld();
+  const env = new GradientEquirectTexture(); env.topColor.set("#ffffff"); env.bottomColor.set("#8a8a8a"); env.update(); s.environment = env; s.environmentIntensity = 0.75; s.background = new THREE.Color(j.wall);
+  // seamless backdrop: the floor curves up into the wall
+  const r = 1.6, back = -2, pts = [[9, 0]]; for (let i = 0; i <= 24; i++) { const a = (i / 24) * Math.PI / 2; pts.push(j.scene === "posters" ? [back, (i / 24) * 0.001] : [back - 1.4 + r - Math.sin(a) * r, r - Math.cos(a) * r]); } pts.push([j.scene === "posters" ? back : back - 1.4, 12]);
+  const pos = [], idx = []; pts.forEach(([z, y], i) => { pos.push(-14, y, z, 14, y, z); if (i) { const k = i * 2; idx.push(k - 2, k - 1, k, k - 1, k + 1, k); } });
+  const bg = new THREE.BufferGeometry(); bg.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); bg.setAttribute("uv", new THREE.Float32BufferAttribute(new Array(pts.length * 4).fill(0), 2)); bg.setIndex(idx); bg.computeVertexNormals(); s.add(mesh(bg, mat(j.wall, 0.85, { side: THREE.DoubleSide })));
+  const area = (w, h, k, from, to, c = "#fff") => { const l = new THREE.RectAreaLight(c, k, w, h); l.position.copy(from); l.lookAt(to); s.add(l); };
+  area(2.2, 2.2, 15, V(-4.6, 5.2, 3.2), V(0, 0.6, -0.6), "#fff3e4"); area(5, 3, 0.9, V(5, 3.4, 4), V(0, 0.8, 0), "#e6eeff");
+  s.updateMatrixWorld(true); tracer.setScene(s, cam); const t0 = performance.now();
+  const gl = renderer.getContext(), dot = new Uint8Array(4);
+  // read one pixel back each round, so work never piles up on the graphics card
+  while (tracer.samples < budget) { tracer.renderSample(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, dot); if (performance.now() - t0 > 110000) break; await new Promise((q) => setTimeout(q)); }
+  return { samples: Math.round(tracer.samples), png: renderer.domElement.toDataURL("image/jpeg", 0.96) };
+};
+window.ready = true;
+</script>

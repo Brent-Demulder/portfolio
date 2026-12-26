@@ -2,3 +2,5 @@ node_modules/
 .DS_Store
 Thumbs.db
 *.zip
+# Original is over the GitHub 100 MB limit; the site uses casevideo-web.mp4
+2526_FS_Groep8_Casevideo (1).mp4
